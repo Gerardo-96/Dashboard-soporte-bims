@@ -4735,19 +4735,23 @@ st.iframe("""
             const header = doc.querySelector(headerSelector);
             const headerInner = header && header.querySelector('[data-testid="stVerticalBlock"]');
 
-            // Mantener el ajuste móvil del bloque del informe WBR.
+            // Aislar el CSS responsive en el panel principal que contiene
+            // el WBR completo. El fragmento de Streamlit puede envolver solo
+            // partes internas, mientras que el tab-panel contiene todas las
+            // secciones, gráficos, indicadores y tablas del informe.
             const wbrAnchor = doc.querySelector('.bims-wbr-scope-anchor');
             if (wbrAnchor) {
-                // El ancla está dentro del fragmento completo del WBR.
-                // Marcar el fragmento, no el primer stVerticalBlock interno:
-                // este último solo contiene el encabezado y deja fuera las filas
-                // de gráficos que Streamlit distribuye en varias columnas.
-                const wbrRoot = wbrAnchor.closest('.stFragment')
-                    || wbrAnchor.closest('[data-testid="stFragment"]')
-                    || wbrAnchor.closest('[data-testid="stVerticalBlock"]');
-                if (wbrRoot) {
-                    wbrRoot.classList.add('bims-wbr-mobile-root');
-                    wbrRoot.style.marginTop = '-1.25rem';
+                const wbrPanel = wbrAnchor.closest('[data-baseweb="tab-panel"]');
+                if (wbrPanel) {
+                    wbrPanel.classList.add('bims-wbr-mobile-root');
+                }
+
+                // Mantener el ajuste de separación superior en el fragmento,
+                // sin limitar a él el alcance de las reglas de columnas.
+                const wbrFragment = wbrAnchor.closest('.stFragment')
+                    || wbrAnchor.closest('[data-testid="stFragment"]');
+                if (wbrFragment) {
+                    wbrFragment.style.marginTop = '-1.25rem';
                 }
             }
 
