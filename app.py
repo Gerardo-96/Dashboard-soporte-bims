@@ -765,73 +765,6 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
             box-sizing: border-box !important;
         }
 
-        /* WBR: estilos móviles aislados. No heredan el layout de KPI del dashboard.
-           Los bloques de gráficos y tablas se apilan; las filas de tarjetas usan 2 columnas. */
-        div[data-baseweb="tab-panel"]:has(.bims-wbr-scope-anchor) div[data-testid="stHorizontalBlock"] {
-            display: flex !important;
-            flex-wrap: wrap !important;
-            align-items: stretch !important;
-            gap: 0.7rem !important;
-            width: 100% !important;
-            margin: 0 0 0.45rem !important;
-        }
-        div[data-baseweb="tab-panel"]:has(.bims-wbr-scope-anchor) div[data-testid="stHorizontalBlock"] > div[data-testid="column"] {
-            flex: 0 0 100% !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            min-width: 0 !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            box-sizing: border-box !important;
-        }
-        div[data-baseweb="tab-panel"]:has(.bims-wbr-scope-anchor) div[data-testid="stHorizontalBlock"]:has(.metric-card) > div[data-testid="column"] {
-            flex: 0 0 calc((100% - 0.7rem) / 2) !important;
-            width: calc((100% - 0.7rem) / 2) !important;
-            max-width: calc((100% - 0.7rem) / 2) !important;
-        }
-        div[data-baseweb="tab-panel"]:has(.bims-wbr-scope-anchor) .metric-card {
-            width: 100% !important;
-            min-width: 0 !important;
-            min-height: 108px !important;
-            height: auto !important;
-            padding: 13px 11px !important;
-            box-sizing: border-box !important;
-            overflow-wrap: anywhere !important;
-        }
-        div[data-baseweb="tab-panel"]:has(.bims-wbr-scope-anchor) .metric-card-title {
-            font-size: 0.64rem !important;
-            line-height: 1.3 !important;
-            overflow-wrap: anywhere !important;
-        }
-        div[data-baseweb="tab-panel"]:has(.bims-wbr-scope-anchor) .metric-card-value {
-            font-size: clamp(1.15rem, 5vw, 1.55rem) !important;
-            line-height: 1.15 !important;
-            overflow-wrap: anywhere !important;
-        }
-        div[data-baseweb="tab-panel"]:has(.bims-wbr-scope-anchor) .metric-card-sub {
-            font-size: 0.68rem !important;
-            line-height: 1.3 !important;
-            overflow-wrap: anywhere !important;
-        }
-        div[data-baseweb="tab-panel"]:has(.bims-wbr-scope-anchor) .bims-wbr-chart-summary {
-            min-height: 0 !important;
-            height: auto !important;
-            padding: 12px 10px !important;
-            font-size: 0.76rem !important;
-            line-height: 1.45 !important;
-            overflow-wrap: anywhere !important;
-        }
-        div[data-baseweb="tab-panel"]:has(.bims-wbr-scope-anchor) h4,
-        div[data-baseweb="tab-panel"]:has(.bims-wbr-scope-anchor) h5 {
-            font-size: 0.98rem !important;
-            line-height: 1.35 !important;
-            overflow-wrap: anywhere !important;
-        }
-        div[data-baseweb="tab-panel"]:has(.bims-wbr-scope-anchor) [data-testid="stDataFrame"] {
-            max-width: 100% !important;
-            overflow-x: auto !important;
-        }
-
         /* Todos los gráficos quedan estáticos en móvil: sin clics, zoom,
            selección, hover ni paneo. En escritorio se conserva la interacción. */
         [data-testid="stPlotlyChart"],
@@ -1215,14 +1148,15 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
     /* Correcciones estrictamente móviles: WBR y espacio residual de la
        navegación trasladada al encabezado. Escritorio conserva su diseño. */
     @media screen and (max-width: 767px) {
-        /* El WBR se marca desde su propio fragmento; no afecta otras pestañas. */
-        .bims-wbr-mobile-root {
+        /* WBR móvil: alcance estable mediante el contenedor nativo de Streamlit.
+           Solo este informe recibe estas reglas; el resto de pestañas no se modifica. */
+        .st-key-bims_wbr_mobile_scope {
             width: 100% !important;
             max-width: 100% !important;
             min-width: 0 !important;
             box-sizing: border-box !important;
         }
-        .bims-wbr-mobile-root div[data-testid="stHorizontalBlock"] {
+        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"] {
             display: flex !important;
             flex-direction: row !important;
             flex-wrap: wrap !important;
@@ -1230,88 +1164,80 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
             width: 100% !important;
             max-width: 100% !important;
             min-width: 0 !important;
-            gap: 0.75rem !important;
+            column-gap: 0.75rem !important;
+            row-gap: 1rem !important;
             margin-left: 0 !important;
             margin-right: 0 !important;
         }
-        /* Gráficos y tablas: una columna completa por fila. */
-        .bims-wbr-mobile-root div[data-testid="stHorizontalBlock"] > div[data-testid="column"] {
+        /* Regla base: gráficos, tablas y filas mixtas ocupan una fila completa. */
+        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"] > div[data-testid="column"] {
             display: flex !important;
             flex: 0 0 100% !important;
             flex-basis: 100% !important;
             width: 100% !important;
             max-width: 100% !important;
-            min-width: 100% !important;
+            min-width: 0 !important;
             padding-left: 0 !important;
             padding-right: 0 !important;
             margin: 0 !important;
             box-sizing: border-box !important;
         }
-        /* Cada gráfico, tabla o tarjeta ocupa una fila completa.
-           min-width:0 evita que el ancho mínimo del wrapper desborde el móvil. */
-        .bims-wbr-mobile-root div[data-testid="stHorizontalBlock"] > [data-testid="column"] {
-            flex: 1 1 100% !important;
-            width: 100% !important;
-            max-width: 100% !important;
+        /* Solo filas compuestas por tarjetas metric-card independientes usan 2 columnas.
+           La excepción no se activa si la fila contiene un gráfico o una tabla. */
+        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:not(:has([data-testid="stPlotlyChart"], [data-testid="stDataFrame"])) > div[data-testid="column"]:has(.metric-card):has(+ div[data-testid="column"] .metric-card),
+        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:not(:has([data-testid="stPlotlyChart"], [data-testid="stDataFrame"])) > div[data-testid="column"]:has(.metric-card) + div[data-testid="column"]:has(.metric-card) {
+            flex: 0 0 calc(50% - 0.375rem) !important;
+            flex-basis: calc(50% - 0.375rem) !important;
+            width: calc(50% - 0.375rem) !important;
+            max-width: calc(50% - 0.375rem) !important;
             min-width: 0 !important;
         }
-        .bims-wbr-mobile-root [data-testid="stElementContainer"],
-        .bims-wbr-mobile-root [data-testid="stVerticalBlock"],
-        .bims-wbr-mobile-root [data-testid="stPlotlyChart"],
-        .bims-wbr-mobile-root [data-testid="stDataFrame"],
-        .bims-wbr-mobile-root .js-plotly-plot,
-        .bims-wbr-mobile-root .plot-container,
-        .bims-wbr-mobile-root .plotly,
-        .bims-wbr-mobile-root iframe {
+        .st-key-bims_wbr_mobile_scope [data-testid="stElementContainer"],
+        .st-key-bims_wbr_mobile_scope [data-testid="stVerticalBlock"],
+        .st-key-bims_wbr_mobile_scope [data-testid="stPlotlyChart"],
+        .st-key-bims_wbr_mobile_scope [data-testid="stDataFrame"],
+        .st-key-bims_wbr_mobile_scope .js-plotly-plot,
+        .st-key-bims_wbr_mobile_scope .plot-container,
+        .st-key-bims_wbr_mobile_scope .plotly,
+        .st-key-bims_wbr_mobile_scope iframe {
             width: 100% !important;
             max-width: 100% !important;
             min-width: 0 !important;
             box-sizing: border-box !important;
         }
-        .bims-wbr-mobile-root .metric-card {
+        .st-key-bims_wbr_mobile_scope .metric-card {
             width: 100% !important;
             max-width: 100% !important;
             min-width: 0 !important;
             box-sizing: border-box !important;
             overflow-wrap: anywhere !important;
         }
-
-        /* WBR móvil: las filas compuestas únicamente por tarjetas KPI
-           se presentan en dos columnas. Si hay gráfico o tabla en la fila,
-           se conserva el ancho completo para evitar comprimir su contenido. */
-        .bims-wbr-mobile-root div[data-testid="stHorizontalBlock"]:not(:has([data-testid="stPlotlyChart"], [data-testid="stDataFrame"])) > div[data-testid="column"]:has(.metric-card):has(+ div[data-testid="column"] .metric-card),
-        .bims-wbr-mobile-root div[data-testid="stHorizontalBlock"]:not(:has([data-testid="stPlotlyChart"], [data-testid="stDataFrame"])) > div[data-testid="column"]:has(.metric-card) + div[data-testid="column"]:has(.metric-card) {
-            flex: 0 0 calc(50% - 0.375rem) !important;
-            flex-basis: calc(50% - 0.375rem) !important;
-            min-width: 0 !important;
-            width: calc(50% - 0.375rem) !important;
-            max-width: calc(50% - 0.375rem) !important;
-            min-width: 0 !important;
+        .st-key-bims_wbr_mobile_scope .metric-card-title,
+        .st-key-bims_wbr_mobile_scope .metric-card-value,
+        .st-key-bims_wbr_mobile_scope .metric-card-sub {
+            overflow-wrap: anywhere !important;
         }
-
-        /* Los cuatro KPI ejecutivos se organizan en una cuadrícula 2 x 2,
-           incluso en móviles estrechos, con tipografía y padding compactos. */
-        .bims-wbr-mobile-root .wbr-highlights {
+        .st-key-bims_wbr_mobile_scope .wbr-highlights {
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
             gap: 8px !important;
             width: 100% !important;
         }
-        .bims-wbr-mobile-root .wbr-highlights > div {
+        .st-key-bims_wbr_mobile_scope .wbr-highlights > div {
             min-width: 0 !important;
             min-height: 96px !important;
             padding: 10px 11px !important;
             overflow-wrap: anywhere !important;
         }
-        .bims-wbr-mobile-root .wbr-highlights > div > div:first-child {
+        .st-key-bims_wbr_mobile_scope .wbr-highlights > div > div:first-child {
             font-size: 0.64rem !important;
             line-height: 1.3 !important;
         }
-        .bims-wbr-mobile-root .wbr-highlights > div > div:nth-child(2) {
+        .st-key-bims_wbr_mobile_scope .wbr-highlights > div > div:nth-child(2) {
             font-size: 1.45rem !important;
             line-height: 1.2 !important;
             margin: 6px 0 4px !important;
         }
-        .bims-wbr-mobile-root .wbr-highlights > div > div:nth-child(3) {
+        .st-key-bims_wbr_mobile_scope .wbr-highlights > div > div:nth-child(3) {
             font-size: 0.68rem !important;
             line-height: 1.35 !important;
         }
@@ -4735,26 +4661,6 @@ st.iframe("""
             const header = doc.querySelector(headerSelector);
             const headerInner = header && header.querySelector('[data-testid="stVerticalBlock"]');
 
-            // Aislar el CSS responsive en el panel principal que contiene
-            // el WBR completo. El fragmento de Streamlit puede envolver solo
-            // partes internas, mientras que el tab-panel contiene todas las
-            // secciones, gráficos, indicadores y tablas del informe.
-            const wbrAnchor = doc.querySelector('.bims-wbr-scope-anchor');
-            if (wbrAnchor) {
-                const wbrPanel = wbrAnchor.closest('[data-baseweb="tab-panel"]');
-                if (wbrPanel) {
-                    wbrPanel.classList.add('bims-wbr-mobile-root');
-                }
-
-                // Mantener el ajuste de separación superior en el fragmento,
-                // sin limitar a él el alcance de las reglas de columnas.
-                const wbrFragment = wbrAnchor.closest('.stFragment')
-                    || wbrAnchor.closest('[data-testid="stFragment"]');
-                if (wbrFragment) {
-                    wbrFragment.style.marginTop = '-1.25rem';
-                }
-            }
-
             if (!headerInner) return;
 
             // Identificar la navegación principal por sus tres pestañas permanentes.
@@ -6636,10 +6542,7 @@ def renderizar_panel_nivel_2(df_chats_in, df_correos_in, f_desde_v, f_hasta_v):
 # ==========================================
 # FUNCIÓN AISLADA DEL WBR CON ST.FRAGMENT (BLINDADA CONTRA NameError)
 # ==========================================
-@st.fragment
-def renderizar_informe_wbr(df_base_in, df_correos_in=None):
-    # Ancla exclusiva para aislar los estilos responsive del WBR.
-    st.markdown('<div class="bims-wbr-scope-anchor"></div>', unsafe_allow_html=True)
+def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     st.markdown("""
         <div style="margin-bottom: 0.15rem;">
             <div style="font-size: 0.68rem; line-height: 1.2; font-weight: 700;
@@ -8417,6 +8320,13 @@ def renderizar_informe_wbr(df_base_in, df_correos_in=None):
                     use_container_width=True,
                     on_click="ignore"
                 )
+
+@st.fragment
+def renderizar_informe_wbr(df_base_in, df_correos_in=None):
+    # Contenedor nativo y estable para aplicar CSS responsive exclusivamente al WBR.
+    with st.container(key="bims_wbr_mobile_scope"):
+        _renderizar_informe_wbr_contenido(df_base_in, df_correos_in)
+
 
 # Llamada limpia en la pestaña
 if tab_l2 is not None:
