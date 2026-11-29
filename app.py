@@ -8247,10 +8247,10 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
             </div>
             <style>
             @media (max-width: 900px) {{
-                .wbr-highlights {{ grid-template-columns:repeat(3,minmax(0,1fr)) !important; }}
+                .wbr-highlights {{ grid-template-columns:repeat(2,minmax(0,1fr)) !important; }}
             }}
             @media (max-width: 420px) {{
-                .wbr-highlights {{ grid-template-columns:repeat(3,minmax(0,1fr)) !important; }}
+                .wbr-highlights {{ grid-template-columns:repeat(2,minmax(0,1fr)) !important; }}
             }}
             </style>
             """,
