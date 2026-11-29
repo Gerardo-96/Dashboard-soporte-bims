@@ -689,6 +689,7 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
         div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) {
             display: flex !important;
             flex-direction: row !important;
+            flex-direction: row !important;
             flex-wrap: wrap !important;
             align-items: stretch !important;
             justify-content: flex-start !important;
@@ -697,7 +698,7 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
             width: 100% !important;
             margin-bottom: 1rem !important;
         }
-        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div[data-testid="column"] {
+        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div {
             display: flex !important;
             flex: 0 0 calc((100% - 1.1rem) / 3) !important;
             width: calc((100% - 1.1rem) / 3) !important;
@@ -708,8 +709,8 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
             padding: 0 !important;
             margin: 0 0 0.35rem !important;
         }
-        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div[data-testid="column"] > div,
-        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div[data-testid="column"] [data-testid="stVerticalBlock"] {
+        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div > div,
+        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div [data-testid="stVerticalBlock"] {
             display: flex !important;
             flex-direction: column !important;
             align-items: stretch !important;
@@ -742,6 +743,7 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
         /* CSAT: dos columnas equilibradas, con tarjetas de igual altura en móvil. */
         div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) {
             display: flex !important;
+            flex-direction: row !important;
             flex-wrap: wrap !important;
             align-items: stretch !important;
             justify-content: flex-start !important;
@@ -750,7 +752,7 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
             margin-bottom: 0.35rem !important;
             width: 100% !important;
         }
-        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div[data-testid="column"] {
+        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div {
             display: flex !important;
             flex: 0 0 calc((100% - 0.65rem) / 2) !important;
             width: calc((100% - 0.65rem) / 2) !important;
@@ -761,8 +763,8 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
             box-sizing: border-box !important;
             align-items: stretch !important;
         }
-        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div[data-testid="column"] > div,
-        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div[data-testid="column"] [data-testid="stVerticalBlock"] {
+        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div > div,
+        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div [data-testid="stVerticalBlock"] {
             display: flex !important;
             flex-direction: column !important;
             align-items: stretch !important;
@@ -3493,6 +3495,7 @@ st.markdown("""
         div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) {
             display: flex !important;
             flex-direction: row !important;
+            flex-direction: row !important;
             flex-wrap: wrap !important;
             align-items: stretch !important;
             justify-content: flex-start !important;
@@ -3501,8 +3504,8 @@ st.markdown("""
             width: 100% !important;
             min-width: 0 !important;
         }
-        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div[data-testid="column"],
-        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div[data-testid="column"] {
+        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div,
+        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div {
             display: flex !important;
             flex: 0 0 calc((100% - 1.1rem) / 3) !important;
             width: calc((100% - 1.1rem) / 3) !important;
@@ -3512,10 +3515,10 @@ st.markdown("""
             padding: 0 !important;
             margin: 0 !important;
         }
-        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div[data-testid="column"] > div,
-        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div[data-testid="column"] > div,
-        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div[data-testid="column"] [data-testid="stVerticalBlock"],
-        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div[data-testid="column"] [data-testid="stVerticalBlock"] {
+        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div > div,
+        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div > div,
+        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div [data-testid="stVerticalBlock"],
+        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div [data-testid="stVerticalBlock"] {
             width: 100% !important;
             min-width: 0 !important;
             max-width: 100% !important;
