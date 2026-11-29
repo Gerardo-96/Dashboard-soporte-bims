@@ -3486,6 +3486,43 @@ st.markdown("""
         border-top: 1px solid rgba(239, 68, 68, 0.3) !important;
         padding: 16px !important;
     }
+
+    /* Ajuste final móvil: SLA y CSAT en tres columnas, sin afectar otras tarjetas. */
+    @media (max-width: 600px) {
+        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card),
+        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            align-items: stretch !important;
+            justify-content: flex-start !important;
+            column-gap: 0.55rem !important;
+            row-gap: 0.75rem !important;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div[data-testid="column"],
+        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div[data-testid="column"] {
+            display: flex !important;
+            flex: 0 0 calc((100% - 1.1rem) / 3) !important;
+            width: calc((100% - 1.1rem) / 3) !important;
+            max-width: calc((100% - 1.1rem) / 3) !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div[data-testid="column"] > div,
+        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div[data-testid="column"] > div,
+        div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) > div[data-testid="column"] [data-testid="stVerticalBlock"],
+        div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) > div[data-testid="column"] [data-testid="stVerticalBlock"] {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+        }
+    }
+
 </style>
 """, unsafe_allow_html=True)
 
