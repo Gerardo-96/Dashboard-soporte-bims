@@ -7598,6 +7598,7 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
 
     st.markdown("<br>", unsafe_allow_html=True)
     st.markdown("##### Motivos Normalizados de Reclamos en Nivel 1")
+    st.caption("La normalización de motivos se realiza únicamente para calificaciones de 1 y 2 estrellas.")
 
     df_l1_motivos = pd.DataFrame()
     if not df_l1_neg.empty:
@@ -7713,6 +7714,7 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
 
     st.markdown("<br>", unsafe_allow_html=True)
     st.markdown("##### Detalle de Casos L3 & Tickets Relacionados")
+    st.caption("La normalización de motivos se realiza únicamente para calificaciones de 1 y 2 estrellas.")
 
     if not df_l3_neg.empty:
         df_l3_neg["ticket_limpio"] = (
