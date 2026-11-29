@@ -639,24 +639,6 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
         }
     }
 
-    /* Reorganiza las filas que contienen tarjetas KPI.
-       No se depende del número exacto de columnas: Streamlit puede variar
-       los wrappers internos entre versiones. Escritorio permanece intacto. */
-    @media (max-width: 1100px) {
-        div[data-testid="stHorizontalBlock"]:has(.metric-card) {
-            display: flex !important;
-            flex-wrap: wrap !important;
-            align-items: stretch !important;
-            gap: 0.75rem !important;
-        }
-        div[data-testid="stHorizontalBlock"]:has(.metric-card) > div {
-            flex: 0 0 calc((100% - 1.5rem) / 3) !important;
-            width: calc((100% - 1.5rem) / 3) !important;
-            max-width: calc((100% - 1.5rem) / 3) !important;
-            min-width: 0 !important;
-        }
-    }
-
     .bims-csat-evo-title .bims-title-mobile { display: none; }
 
     @media (max-width: 600px) {
@@ -672,25 +654,6 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
         }
         .st-key-bims_dashboard_header {
             min-height: 104px !important;
-        }
-        /* Dos tarjetas por fila con ancho calculado incluyendo el gap.
-           Evita solapamientos por padding/bordes de los wrappers de Streamlit. */
-        div[data-testid="stHorizontalBlock"]:has(.metric-card) {
-            display: flex !important;
-            flex-wrap: wrap !important;
-            align-items: stretch !important;
-            gap: 0.75rem !important;
-            width: 100% !important;
-            margin: 0 !important;
-        }
-        div[data-testid="stHorizontalBlock"]:has(.metric-card) > div[data-testid="column"] {
-            flex: 0 0 calc((100% - 0.75rem) / 2) !important;
-            width: calc((100% - 0.75rem) / 2) !important;
-            max-width: calc((100% - 0.75rem) / 2) !important;
-            min-width: 0 !important;
-            box-sizing: border-box !important;
-            padding: 0 !important;
-            margin: 0 0 0.25rem !important;
         }
         div[data-testid="stHorizontalBlock"]:has(.metric-card) > div[data-testid="column"] > div,
         div[data-testid="stHorizontalBlock"]:has(.metric-card) .metric-card {
@@ -1275,32 +1238,6 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
             box-sizing: border-box !important;
         }
 
-        /* Sobrescribe la regla global de tarjetas KPI (:has(.metric-card)),
-           que estaba volviendo a repartir estas columnas en formato tarjeta. */
-        .st-key-wbr_mobile_s2 div[data-testid="stHorizontalBlock"]:has(.metric-card),
-        .st-key-wbr_mobile_s5 div[data-testid="stHorizontalBlock"]:has(.metric-card),
-        .st-key-wbr_mobile_s6 div[data-testid="stHorizontalBlock"]:has(.metric-card),
-        .st-key-wbr_mobile_s7 div[data-testid="stHorizontalBlock"]:has(.metric-card),
-        .st-key-wbr_mobile_s8 div[data-testid="stHorizontalBlock"]:has(.metric-card) {
-            display: flex !important;
-            flex-direction: column !important;
-            flex-wrap: nowrap !important;
-            align-items: stretch !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            min-width: 0 !important;
-        }
-
-        .st-key-wbr_mobile_s2 div[data-testid="stHorizontalBlock"]:has(.metric-card) > div[data-testid="column"],
-        .st-key-wbr_mobile_s5 div[data-testid="stHorizontalBlock"]:has(.metric-card) > div[data-testid="column"],
-        .st-key-wbr_mobile_s6 div[data-testid="stHorizontalBlock"]:has(.metric-card) > div[data-testid="column"],
-        .st-key-wbr_mobile_s7 div[data-testid="stHorizontalBlock"]:has(.metric-card) > div[data-testid="column"],
-        .st-key-wbr_mobile_s8 div[data-testid="stHorizontalBlock"]:has(.metric-card) > div[data-testid="column"] {
-            flex: 0 0 100% !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            min-width: 0 !important;
-        }
     }
 
 </style>
