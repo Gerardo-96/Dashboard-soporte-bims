@@ -3528,9 +3528,8 @@ st.markdown("""
 
     /* KPI móviles adicionales: solo las filas marcadas; escritorio intacto. */
     @media (max-width: 600px) {
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-summary-agents),
         div[data-testid="stHorizontalBlock"]:has(.bims-mobile-l2),
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s4) {
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s3) {
             display: flex !important;
             flex-direction: row !important;
             flex-wrap: wrap !important;
@@ -3541,9 +3540,8 @@ st.markdown("""
             width: 100% !important;
             min-width: 0 !important;
         }
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-summary-agents) > div,
         div[data-testid="stHorizontalBlock"]:has(.bims-mobile-l2) > div,
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s4) > div {
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s3) > div {
             display: flex !important;
             flex: 0 0 calc((100% - 1.1rem) / 3) !important;
             width: calc((100% - 1.1rem) / 3) !important;
@@ -3554,18 +3552,50 @@ st.markdown("""
             margin: 0 !important;
             align-items: stretch !important;
         }
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-summary-agents) > div > div,
         div[data-testid="stHorizontalBlock"]:has(.bims-mobile-l2) > div > div,
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s4) > div > div,
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-summary-agents) [data-testid="stVerticalBlock"],
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s3) > div > div,
         div[data-testid="stHorizontalBlock"]:has(.bims-mobile-l2) [data-testid="stVerticalBlock"],
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s4) [data-testid="stVerticalBlock"] {
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s3) [data-testid="stVerticalBlock"] {
             width: 100% !important;
             min-width: 0 !important;
             max-width: 100% !important;
             box-sizing: border-box !important;
         }
-        .wbr-highlights { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+        .wbr-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+        /* Dos columnas móviles para los grupos pares de KPI. */
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-two-col),
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s3) {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: wrap !important;
+            align-items: stretch !important;
+            justify-content: flex-start !important;
+            column-gap: 0.65rem !important;
+            row-gap: 0.8rem !important;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-two-col) > div,
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s3) > div {
+            display: flex !important;
+            flex: 0 0 calc((100% - 0.65rem) / 2) !important;
+            width: calc((100% - 0.65rem) / 2) !important;
+            max-width: calc((100% - 0.65rem) / 2) !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            align-items: stretch !important;
+        }
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-two-col) > div > div,
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s3) > div > div,
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-two-col) [data-testid="stVerticalBlock"],
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s3) [data-testid="stVerticalBlock"] {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            box-sizing: border-box !important;
+        }
     }
 </style>
 """, unsafe_allow_html=True)
@@ -6017,10 +6047,10 @@ def renderizar_panel_resumen(df_all_in, fecha_desde_in, fecha_hasta_in, usar_hor
         pct_top = round((top_agente_count / total_chats_periodo) * 100, 1) if total_chats_periodo > 0 else 0
 
         r1, r2, r3, r4 = st.columns(4)
-        r1.markdown(f'<div class="metric-card bims-mobile-summary-agents" style="border-left: 4px solid #0284c7;"><div class="metric-card-title">Total Chats en Rango</div><div class="metric-card-value">{total_chats_periodo:,}</div><div class="metric-card-sub">{num_dias} días consultados</div></div>', unsafe_allow_html=True)
-        r2.markdown(f'<div class="metric-card bims-mobile-summary-agents" style="border-left: 4px solid #38bdf8;"><div class="metric-card-title">Promedio Diario</div><div class="metric-card-value">{promedio_diario}</div><div class="metric-card-sub">chats por jornada</div></div>', unsafe_allow_html=True)
-        r3.markdown(f'<div class="metric-card bims-mobile-summary-agents" style="border-left: 4px solid #10b981;"><div class="metric-card-title">Agente con Más Chats</div><div class="metric-card-value" style="font-size:1.35rem; color:#34d399;">{top_agente}</div><div class="metric-card-sub">{top_agente_count} chats atendidos</div></div>', unsafe_allow_html=True)
-        r4.markdown(f'<div class="metric-card bims-mobile-summary-agents" style="border-left: 4px solid #818cf8;"><div class="metric-card-title">Participación Top Agente</div><div class="metric-card-value">{pct_top}%</div><div class="metric-card-sub">del total acumulado</div></div>', unsafe_allow_html=True)
+        r1.markdown(f'<div class="metric-card bims-mobile-two-col" style="border-left: 4px solid #0284c7;"><div class="metric-card-title">Total Chats en Rango</div><div class="metric-card-value">{total_chats_periodo:,}</div><div class="metric-card-sub">{num_dias} días consultados</div></div>', unsafe_allow_html=True)
+        r2.markdown(f'<div class="metric-card bims-mobile-two-col" style="border-left: 4px solid #38bdf8;"><div class="metric-card-title">Promedio Diario</div><div class="metric-card-value">{promedio_diario}</div><div class="metric-card-sub">chats por jornada</div></div>', unsafe_allow_html=True)
+        r3.markdown(f'<div class="metric-card bims-mobile-two-col" style="border-left: 4px solid #10b981;"><div class="metric-card-title">Agente con Más Chats</div><div class="metric-card-value" style="font-size:1.35rem; color:#34d399;">{top_agente}</div><div class="metric-card-sub">{top_agente_count} chats atendidos</div></div>', unsafe_allow_html=True)
+        r4.markdown(f'<div class="metric-card bims-mobile-two-col" style="border-left: 4px solid #818cf8;"><div class="metric-card-title">Participación Top Agente</div><div class="metric-card-value">{pct_top}%</div><div class="metric-card-sub">del total acumulado</div></div>', unsafe_allow_html=True)
 
         st.markdown("<br>", unsafe_allow_html=True)
         palette_mate = ["#0284c7", "#38bdf8", "#0ea5e9", "#818cf8", "#34d399", "#fbbf24", "#f87171", "#94a3b8"]
@@ -6765,7 +6795,7 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
 
     s1_col1, s1_col2 = st.columns(2)
     s1_col1.markdown(f"""
-    <div class="metric-card" style="border-left: 4px solid #0284c7; text-align: center; height: 110px; display: flex; flex-direction: column; justify-content: center;">
+    <div class="metric-card bims-mobile-wbr-s3" style="border-left: 4px solid #0284c7; text-align: center; height: 110px; display: flex; flex-direction: column; justify-content: center;">
         <div class="metric-card-title" style="justify-content: center;">CHATS RECIBIDOS (5 SEMANAS)</div>
         <div class="metric-card-value" style="font-size: 2.1rem; color: #f8fafc;">{tot_5w_recibidos:,}</div>
     </div>
@@ -6943,7 +6973,7 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
 
     s3_m1, s3_m2 = st.columns(2)
     s3_m1.markdown(f"""
-    <div class="metric-card" style="border-left: 4px solid #0284c7; text-align: center; height: 110px; display: flex; flex-direction: column; justify-content: center;">
+    <div class="metric-card bims-mobile-wbr-s3" style="border-left: 4px solid #0284c7; text-align: center; height: 110px; display: flex; flex-direction: column; justify-content: center;">
         <div class="metric-card-title" style="justify-content: center;">CHATS RECIBIDOS</div>
         <div class="metric-card-value" style="font-size: 2.1rem; color: #f8fafc;">{tot_sem_rec:,}</div>
     </div>
@@ -7210,14 +7240,14 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
 
     col_t1, col_t2 = st.columns(2)
     col_t1.markdown(f"""
-    <div class="metric-card" style="border-left: 4px solid #0284c7; text-align: center; height: 110px; display: flex; flex-direction: column; justify-content: center;">
+    <div class="metric-card bims-mobile-wbr-s3" style="border-left: 4px solid #0284c7; text-align: center; height: 110px; display: flex; flex-direction: column; justify-content: center;">
         <div class="metric-card-title" style="justify-content: center;">TIEMPO PROMEDIO TOTAL DE GESTIÓN</div>
         <div class="metric-card-value" style="font-size: 2.3rem; color: #38bdf8;">{foco_gest} min</div>
     </div>
     """, unsafe_allow_html=True)
 
     col_t2.markdown(f"""
-    <div class="metric-card" style="border-left: 4px solid #38bdf8; text-align: center; height: 110px; display: flex; flex-direction: column; justify-content: center;">
+    <div class="metric-card bims-mobile-wbr-s3" style="border-left: 4px solid #38bdf8; text-align: center; height: 110px; display: flex; flex-direction: column; justify-content: center;">
         <div class="metric-card-title" style="justify-content: center;">TIEMPO PROM. DE 1RA RESPUESTA</div>
         <div class="metric-card-value" style="font-size: 2.3rem; color: #38bdf8;">{foco_1ra} min</div>
     </div>
@@ -7336,7 +7366,7 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     c_c1, c_c2, c_c3, c_c4 = st.columns(4)
 
     c_c1.markdown(f"""
-    <div class="metric-card bims-mobile-wbr-s4" style="border-left: 4px solid #0284c7; text-align: center; height: 125px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;">
+    <div class="metric-card bims-mobile-two-col" style="border-left: 4px solid #0284c7; text-align: center; height: 125px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;">
         <div class="metric-card-title" style="justify-content: center;">TOTAL CHATS RECIBIDOS</div>
         <div class="metric-card-value" style="font-size: 2.2rem; color: #f8fafc;">{tot_sem_rec:,}</div>
         <div class="metric-card-sub" style="color: #94a3b8; font-size: 0.74rem;">100% de la jornada</div>
@@ -7344,7 +7374,7 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     """, unsafe_allow_html=True)
 
     c_c2.markdown(f"""
-    <div class="metric-card bims-mobile-wbr-s4" style="border-left: 4px solid #38bdf8; text-align: center; height: 125px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;">
+    <div class="metric-card bims-mobile-two-col" style="border-left: 4px solid #38bdf8; text-align: center; height: 125px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;">
         <div class="metric-card-title" style="justify-content: center;">SIN CALIFICAR</div>
         <div class="metric-card-value" style="color: #38bdf8; font-size: 2.2rem;">{pct_sin_calificar}%</div>
         <div class="metric-card-sub" style="color: #94a3b8; font-size: 0.74rem;">{tot_sin_calificar:,} conversaciones</div>
@@ -7352,7 +7382,7 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     """, unsafe_allow_html=True)
 
     c_c3.markdown(f"""
-    <div class="metric-card bims-mobile-wbr-s4" style="border-left: 4px solid #10b981; text-align: center; height: 125px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;">
+    <div class="metric-card bims-mobile-two-col" style="border-left: 4px solid #10b981; text-align: center; height: 125px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;">
         <div class="metric-card-title" style="justify-content: center;">CALIFICADOS</div>
         <div class="metric-card-value" style="color: #34d399; font-size: 2.2rem;">{pct_calificados}%</div>
         <div class="metric-card-sub" style="color: #94a3b8; font-size: 0.74rem;">{tot_evaluados:,} encuestas recibidas</div>
@@ -7360,7 +7390,7 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     """, unsafe_allow_html=True)
 
     c_c4.markdown(f"""
-    <div class="metric-card bims-mobile-wbr-s4" style="border-left: 4px solid #818cf8; height: 125px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 10px 14px;">
+    <div class="metric-card bims-mobile-two-col" style="border-left: 4px solid #818cf8; height: 125px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 10px 14px;">
         <div class="metric-card-title" style="font-size: 0.7rem; margin-bottom: 3px;">TOP CALIFICACIONES</div>
         <div style="font-size: 0.75rem; line-height: 1.35; color: #cbd5e1;">
             • <b>5★:</b> {cnt_5} ({f_pct(cnt_5, tot_evaluados)}) | <b>4★:</b> {cnt_4} ({f_pct(cnt_4, tot_evaluados)})<br>
