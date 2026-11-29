@@ -1155,10 +1155,11 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
     }
 
 
-    /* WBR — refactor responsive estructural, aislado del resto del dashboard.
-       Las filas que contienen gráficos o tablas se apilan automáticamente.
-       Las filas compuestas solo por KPI no coinciden con estos selectores. */
-    @media screen and (max-width: 767px) {
+    /* WBR — distribución responsive aislada.
+       El breakpoint contempla viewports móviles que algunos navegadores Android
+       reportan con un ancho CSS mayor al ancho físico de pantalla.
+       Solo se apilan filas con gráficos o tablas; las filas KPI permanecen dobles. */
+    @media (max-width: 1200px) {
         .st-key-bims_wbr_mobile_scope {
             width: 100% !important;
             max-width: 100% !important;
@@ -1183,11 +1184,11 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
         .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stDataFrame"]) > div[data-testid="column"],
         .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stTable"]) > div[data-testid="column"] {
             display: flex !important;
-            flex: 0 0 100% !important;
+            flex: 1 1 100% !important;
             flex-basis: 100% !important;
             width: 100% !important;
+            min-width: 100% !important;
             max-width: 100% !important;
-            min-width: 0 !important;
             align-self: stretch !important;
             padding-left: 0 !important;
             padding-right: 0 !important;
