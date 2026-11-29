@@ -3528,8 +3528,7 @@ st.markdown("""
 
     /* KPI móviles adicionales: solo las filas marcadas; escritorio intacto. */
     @media (max-width: 600px) {
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-l2),
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s3) {
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-l2) {
             display: flex !important;
             flex-direction: row !important;
             flex-wrap: wrap !important;
@@ -3540,8 +3539,7 @@ st.markdown("""
             width: 100% !important;
             min-width: 0 !important;
         }
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-l2) > div,
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s3) > div {
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-l2) > div {
             display: flex !important;
             flex: 0 0 calc((100% - 1.1rem) / 3) !important;
             width: calc((100% - 1.1rem) / 3) !important;
@@ -3553,9 +3551,7 @@ st.markdown("""
             align-items: stretch !important;
         }
         div[data-testid="stHorizontalBlock"]:has(.bims-mobile-l2) > div > div,
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s3) > div > div,
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-l2) [data-testid="stVerticalBlock"],
-        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-wbr-s3) [data-testid="stVerticalBlock"] {
+        div[data-testid="stHorizontalBlock"]:has(.bims-mobile-l2) [data-testid="stVerticalBlock"] {
             width: 100% !important;
             min-width: 0 !important;
             max-width: 100% !important;
