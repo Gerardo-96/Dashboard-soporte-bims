@@ -1155,66 +1155,66 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
     }
 
 
-    /* WBR — distribución responsive aislada.
-       El breakpoint contempla viewports móviles que algunos navegadores Android
-       reportan con un ancho CSS mayor al ancho físico de pantalla.
-       Solo se apilan filas con gráficos o tablas; las filas KPI permanecen dobles. */
-    @media (max-width: 1200px) {
-        .st-key-bims_wbr_mobile_scope {
+    /* WBR: ajustes exclusivos para móvil. En escritorio se conserva el layout original. */
+    @media (max-width: 768px) {
+        .st-key-wbr_mobile_s2,
+        .st-key-wbr_mobile_s5,
+        .st-key-wbr_mobile_s6,
+        .st-key-wbr_mobile_s7,
+        .st-key-wbr_mobile_s8 {
             width: 100% !important;
             max-width: 100% !important;
             min-width: 0 !important;
         }
-        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stPlotlyChart"]),
-        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stDataFrame"]),
-        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stTable"]) {
-            display: flex !important;
-            flex-direction: column !important;
-            flex-wrap: nowrap !important;
+
+        .st-key-wbr_mobile_s2 [data-testid="stHorizontalBlock"],
+        .st-key-wbr_mobile_s5 [data-testid="stHorizontalBlock"],
+        .st-key-wbr_mobile_s6 [data-testid="stHorizontalBlock"],
+        .st-key-wbr_mobile_s7 [data-testid="stHorizontalBlock"],
+        .st-key-wbr_mobile_s8 [data-testid="stHorizontalBlock"] {
+            display: grid !important;
+            grid-template-columns: minmax(0, 1fr) !important;
+            grid-auto-flow: row !important;
             align-items: stretch !important;
-            justify-content: flex-start !important;
+            gap: 1rem !important;
             width: 100% !important;
             max-width: 100% !important;
             min-width: 0 !important;
-            gap: 1rem !important;
-            margin-left: 0 !important;
-            margin-right: 0 !important;
+            margin: 0 !important;
         }
-        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stPlotlyChart"]) > div[data-testid="column"],
-        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stDataFrame"]) > div[data-testid="column"],
-        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stTable"]) > div[data-testid="column"] {
-            display: flex !important;
-            flex: 1 1 100% !important;
-            flex-basis: 100% !important;
+
+        .st-key-wbr_mobile_s2 [data-testid="stHorizontalBlock"] > [data-testid="column"],
+        .st-key-wbr_mobile_s5 [data-testid="stHorizontalBlock"] > [data-testid="column"],
+        .st-key-wbr_mobile_s6 [data-testid="stHorizontalBlock"] > [data-testid="column"],
+        .st-key-wbr_mobile_s7 [data-testid="stHorizontalBlock"] > [data-testid="column"],
+        .st-key-wbr_mobile_s8 [data-testid="stHorizontalBlock"] > [data-testid="column"] {
             width: 100% !important;
-            min-width: 100% !important;
+            min-width: 0 !important;
             max-width: 100% !important;
-            align-self: stretch !important;
+            flex: none !important;
             padding-left: 0 !important;
             padding-right: 0 !important;
             margin: 0 !important;
             box-sizing: border-box !important;
         }
-        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stPlotlyChart"]) > div[data-testid="column"] > div,
-        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stDataFrame"]) > div[data-testid="column"] > div,
-        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stTable"]) > div[data-testid="column"] > div,
-        .st-key-bims_wbr_mobile_scope [data-testid="stVerticalBlock"],
-        .st-key-bims_wbr_mobile_scope [data-testid="stElementContainer"],
-        .st-key-bims_wbr_mobile_scope [data-testid="stPlotlyChart"],
-        .st-key-bims_wbr_mobile_scope [data-testid="stDataFrame"],
-        .st-key-bims_wbr_mobile_scope [data-testid="stTable"],
-        .st-key-bims_wbr_mobile_scope .js-plotly-plot,
-        .st-key-bims_wbr_mobile_scope .plot-container,
-        .st-key-bims_wbr_mobile_scope .svg-container {
+
+        .st-key-wbr_mobile_s2 [data-testid="stPlotlyChart"],
+        .st-key-wbr_mobile_s7 [data-testid="stPlotlyChart"],
+        .st-key-wbr_mobile_s8 [data-testid="stPlotlyChart"],
+        .st-key-wbr_mobile_s5 [data-testid="stDataFrame"],
+        .st-key-wbr_mobile_s6 [data-testid="stDataFrame"],
+        .st-key-wbr_mobile_s2 .js-plotly-plot,
+        .st-key-wbr_mobile_s7 .js-plotly-plot,
+        .st-key-wbr_mobile_s8 .js-plotly-plot {
             width: 100% !important;
             max-width: 100% !important;
             min-width: 0 !important;
             box-sizing: border-box !important;
         }
-        .st-key-bims_wbr_mobile_scope .bims-wbr-ext-kpi {
-            width: 100% !important;
-            margin-left: 0 !important;
-            margin-right: 0 !important;
+
+        .st-key-wbr_mobile_s5 [data-testid="stDataFrame"],
+        .st-key-wbr_mobile_s6 [data-testid="stDataFrame"] {
+            overflow-x: auto !important;
         }
     }
 
@@ -6857,169 +6857,170 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    col_dia_bar, col_pie_ag = st.columns([1.2, 1])
+    with st.container(key="wbr_mobile_s2"):
+        col_dia_bar, col_pie_ag = st.columns([1.2, 1])
 
-    with col_dia_bar:
-        st.markdown("##### Chats Recibidos vs. Chats Cerrados (Día a Día)")
+        with col_dia_bar:
+            st.markdown("##### Chats Recibidos vs. Chats Cerrados (Día a Día)")
 
-        dias_semana_l_d = [fecha_ref_sem.date() + timedelta(days=d) for d in range(7)]
-        df_target["creado_dia"] = df_target["created_at_dt"].dt.date
-        df_target_cerrados["cerrado_dia"] = df_target_cerrados["fecha_cierre_dt"].dt.date
+            dias_semana_l_d = [fecha_ref_sem.date() + timedelta(days=d) for d in range(7)]
+            df_target["creado_dia"] = df_target["created_at_dt"].dt.date
+            df_target_cerrados["cerrado_dia"] = df_target_cerrados["fecha_cierre_dt"].dt.date
 
-        filas_dias = []
-        for f_dia in dias_semana_l_d:
-            str_dia = f_dia.strftime("%Y-%m-%d")
-            cnt_rec = len(df_target[df_target["creado_dia"] == f_dia])
-            cnt_cer = len(df_target_cerrados[df_target_cerrados["cerrado_dia"] == f_dia])
-            filas_dias.append({
-                "Fecha": str_dia,
-                "Recibidos": cnt_rec,
-                "Cerrados": cnt_cer
-            })
+            filas_dias = []
+            for f_dia in dias_semana_l_d:
+                str_dia = f_dia.strftime("%Y-%m-%d")
+                cnt_rec = len(df_target[df_target["creado_dia"] == f_dia])
+                cnt_cer = len(df_target_cerrados[df_target_cerrados["cerrado_dia"] == f_dia])
+                filas_dias.append({
+                    "Fecha": str_dia,
+                    "Recibidos": cnt_rec,
+                    "Cerrados": cnt_cer
+                })
 
-        df_dias_agg = pd.DataFrame(filas_dias)
-        tablas_wbr.append(("Chats recibidos y cerrados por día", df_dias_agg.copy()))
+            df_dias_agg = pd.DataFrame(filas_dias)
+            tablas_wbr.append(("Chats recibidos y cerrados por día", df_dias_agg.copy()))
 
-        fig_dias = go.Figure()
-        fig_dias.add_trace(go.Bar(
-            x=df_dias_agg["Fecha"],
-            y=df_dias_agg["Recibidos"],
-            name="Q. de chats recibidos",
-            marker=dict(color="#0284c7", cornerradius=8),
-            text=df_dias_agg["Recibidos"],
-            textposition="inside",
-            insidetextfont=dict(color="#ffffff", size=12, family="Arial Black")
-        ))
-        fig_dias.add_trace(go.Bar(
-            x=df_dias_agg["Fecha"],
-            y=df_dias_agg["Cerrados"],
-            name="Q. de chats cerrados",
-            marker=dict(color="#38bdf8", cornerradius=8),
-            text=df_dias_agg["Cerrados"],
-            textposition="inside",
-            insidetextfont=dict(color="#0f172a", size=12, family="Arial Black")
-        ))
-        fig_dias.update_layout(
-            hovermode=False,
-            barmode="group",
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(color="#cbd5e1"),
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-            xaxis=dict(gridcolor="#1e293b"),
-            yaxis=dict(showgrid=False, showticklabels=False, zeroline=False, showline=False, title=None),
-            margin=dict(t=30, b=20, l=20, r=20),
-            height=360
-        )
-        mostrar_grafico_wbr(fig_dias, 'Detalle operativo: recibidos y cerrados día a día', use_container_width=True)
+            fig_dias = go.Figure()
+            fig_dias.add_trace(go.Bar(
+                x=df_dias_agg["Fecha"],
+                y=df_dias_agg["Recibidos"],
+                name="Q. de chats recibidos",
+                marker=dict(color="#0284c7", cornerradius=8),
+                text=df_dias_agg["Recibidos"],
+                textposition="inside",
+                insidetextfont=dict(color="#ffffff", size=12, family="Arial Black")
+            ))
+            fig_dias.add_trace(go.Bar(
+                x=df_dias_agg["Fecha"],
+                y=df_dias_agg["Cerrados"],
+                name="Q. de chats cerrados",
+                marker=dict(color="#38bdf8", cornerradius=8),
+                text=df_dias_agg["Cerrados"],
+                textposition="inside",
+                insidetextfont=dict(color="#0f172a", size=12, family="Arial Black")
+            ))
+            fig_dias.update_layout(
+                hovermode=False,
+                barmode="group",
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                font=dict(color="#cbd5e1"),
+                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+                xaxis=dict(gridcolor="#1e293b"),
+                yaxis=dict(showgrid=False, showticklabels=False, zeroline=False, showline=False, title=None),
+                margin=dict(t=30, b=20, l=20, r=20),
+                height=360
+            )
+            mostrar_grafico_wbr(fig_dias, 'Detalle operativo: recibidos y cerrados día a día', use_container_width=True)
 
-        color_wow_rec = "#34d399" if diff_rec_pct <= 0 else "#f43f5e"
-        color_wow_cer = "#34d399" if diff_cer_pct >= 0 else "#f43f5e"
-        
-        sin_resp_count = int(
-            df_target_cerrados["etiquetas"]
-            .fillna("")
-            .astype(str)
-            .str.lower()
-            .str.contains("sin respuesta")
-            .sum()
-        )
+            color_wow_rec = "#34d399" if diff_rec_pct <= 0 else "#f43f5e"
+            color_wow_cer = "#34d399" if diff_cer_pct >= 0 else "#f43f5e"
+            
+            sin_resp_count = int(
+                df_target_cerrados["etiquetas"]
+                .fillna("")
+                .astype(str)
+                .str.lower()
+                .str.contains("sin respuesta")
+                .sum()
+            )
 
-        st.markdown(f"""
-        <div style="background-color: #0f172a; border-radius: 10px; border: 1px solid #334155; padding: 14px 18px; font-size: 0.86rem; line-height: 1.6; height: 115px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;">
-            <div>• <b style="color: {color_wow_rec};">{diff_rec_pct:+.2f}%</b> chats recibidos vs Semana {sem_prev_num} ({tot_prev_rec})</div>
-            <div>• <b style="color: {color_wow_cer};">{diff_cer_pct:+.2f}%</b> chats cerrados vs Semana {sem_prev_num} ({tot_prev_cer})</div>
-            <div style="color: #94a3b8; font-size: 0.78rem;">Obs: De los {tot_sem_cer} chats cerrados en la semana, <b>{sin_resp_count}</b> se cerraron con etiqueta "sin respuesta".</div>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with col_pie_ag:
-        st.markdown("##### Q. de chats cerrados por Agentes")
-        
-        agentes_excluir_pie = [
-            "monica", "mónica", "monica (bot)", 
-            "sin asignar", "none", "nan", ""
-        ]
-
-        agentes_l2_donut = {
-            "martin moreira", "martín moreira",
-            "dario olmedo", "darío olmedo",
-            "ivan amarilla", "iván amarilla",
-            "gerardo gaona",
-            "hector trinidad", "héctor trinidad"
-        }
-
-        def agrupar_agente_donut_wbr(row):
-            ag = str(row.get("agente_asignado") or "").strip()
-            ag_low = ag.lower()
-            ag_clean = ag_low.replace("l2 -", "").replace("l2:", "").strip()
-            tags_low = str(row.get("etiquetas") or "").lower()
-
-            if (
-                ag_low.startswith("l2")
-                or ag_clean in agentes_l2_donut
-                or "niv-l2" in tags_low
-                or "l2:" in tags_low
-            ):
-                return "Nivel 2 (L2)"
-            return ag if ag else "Sin asignar"
-        
-        df_target_cerrados["agente_nom"] = df_target_cerrados["agente_asignado"].fillna("Sin asignar").astype(str).str.strip()
-        es_cerrado_ia = df_target_cerrados["agente_nom"].str.lower().isin(["monica", "mónica", "monica (bot)"])
-        es_omitido_torta = df_target_cerrados["agente_nom"].str.lower().isin(agentes_excluir_pie)
-        
-        cnt_cerrados_ia = int(es_cerrado_ia.sum())
-        cnt_cerrados_humanos = int((~es_omitido_torta).sum())
-        pct_ia = round((cnt_cerrados_ia / tot_sem_cer * 100), 2) if tot_sem_cer > 0 else 0.0
-
-        df_target_cerrados["agente_nom"] = df_target_cerrados.apply(agrupar_agente_donut_wbr, axis=1)
-        df_ag_pie = df_target_cerrados[~es_omitido_torta]["agente_nom"].value_counts().reset_index()
-        df_ag_pie.columns = ["Agente", "Cerrados"]
-        tablas_wbr.append(("Cierres por agente", df_ag_pie.copy()))
-
-        palette_donut = [
-            "#0369a1", "#0284c7", "#38bdf8", "#0ea5e9", 
-            "#7dd3fc", "#bae6fd", "#94a3b8", "#cbd5e1"
-        ]
-
-        fig_pie_w = go.Figure(data=[go.Pie(
-            labels=df_ag_pie["Agente"],
-            values=df_ag_pie["Cerrados"],
-            hole=0.45,
-            textinfo="label+value+percent",
-            texttemplate="<b>%{label}</b><br>%{value} (%{percent})",
-            textposition="outside",
-            insidetextorientation="horizontal",
-            marker=dict(colors=palette_donut, line=dict(color="#0b1120", width=2)),
-            showlegend=False
-        )])
-
-        fig_pie_w.update_layout(
-            hovermode=False,
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(color="#cbd5e1", size=11),
-            margin=dict(t=30, b=30, l=40, r=40),
-            height=360
-        )
-        mostrar_grafico_wbr(fig_pie_w, 'Chats cerrados por agente', use_container_width=True)
-
-        cuentas_unicas = df_target["tenant"].nunique() if "tenant" in df_target.columns else 0
-        empresas_unicas = df_target["company"].nunique() if "company" in df_target.columns else 0
-        num_agentes_activos = df_ag_pie[df_ag_pie["Agente"] != "Nivel 2 (L2)"]["Agente"].nunique()
-        prom_por_agente = round(cnt_cerrados_humanos / num_agentes_activos, 2) if num_agentes_activos > 0 else 0.0
-
-        st.markdown(f"""
-        <div class="metric-card" style="border-left: 4px solid #38bdf8; text-align: center; height: 115px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 10px 14px;">
-            <div class="metric-card-title" style="justify-content: center; margin: 0;"># Contactos Promedio por Agente: <span style="color:#38bdf8; font-size:1.1rem; font-weight:700; margin-left:6px;">{prom_por_agente}</span></div>
-            <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 4px;">
-                <b>{cuentas_unicas}</b> Cuentas Atendidas | <b>{empresas_unicas}</b> Empresas Atendidas
+            st.markdown(f"""
+            <div style="background-color: #0f172a; border-radius: 10px; border: 1px solid #334155; padding: 14px 18px; font-size: 0.86rem; line-height: 1.6; height: 115px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;">
+                <div>• <b style="color: {color_wow_rec};">{diff_rec_pct:+.2f}%</b> chats recibidos vs Semana {sem_prev_num} ({tot_prev_rec})</div>
+                <div>• <b style="color: {color_wow_cer};">{diff_cer_pct:+.2f}%</b> chats cerrados vs Semana {sem_prev_num} ({tot_prev_cer})</div>
+                <div style="color: #94a3b8; font-size: 0.78rem;">Obs: De los {tot_sem_cer} chats cerrados en la semana, <b>{sin_resp_count}</b> se cerraron con etiqueta "sin respuesta".</div>
             </div>
-            <div style="font-size: 0.74rem; color: #64748b; margin-top: 4px; border-top: 1px solid #334155; padding-top: 3px;">
-                <b>{cnt_cerrados_ia} chats ({pct_ia}%)</b> gestionados por IA.
+            """, unsafe_allow_html=True)
+
+        with col_pie_ag:
+            st.markdown("##### Q. de chats cerrados por Agentes")
+            
+            agentes_excluir_pie = [
+                "monica", "mónica", "monica (bot)", 
+                "sin asignar", "none", "nan", ""
+            ]
+
+            agentes_l2_donut = {
+                "martin moreira", "martín moreira",
+                "dario olmedo", "darío olmedo",
+                "ivan amarilla", "iván amarilla",
+                "gerardo gaona",
+                "hector trinidad", "héctor trinidad"
+            }
+
+            def agrupar_agente_donut_wbr(row):
+                ag = str(row.get("agente_asignado") or "").strip()
+                ag_low = ag.lower()
+                ag_clean = ag_low.replace("l2 -", "").replace("l2:", "").strip()
+                tags_low = str(row.get("etiquetas") or "").lower()
+
+                if (
+                    ag_low.startswith("l2")
+                    or ag_clean in agentes_l2_donut
+                    or "niv-l2" in tags_low
+                    or "l2:" in tags_low
+                ):
+                    return "Nivel 2 (L2)"
+                return ag if ag else "Sin asignar"
+            
+            df_target_cerrados["agente_nom"] = df_target_cerrados["agente_asignado"].fillna("Sin asignar").astype(str).str.strip()
+            es_cerrado_ia = df_target_cerrados["agente_nom"].str.lower().isin(["monica", "mónica", "monica (bot)"])
+            es_omitido_torta = df_target_cerrados["agente_nom"].str.lower().isin(agentes_excluir_pie)
+            
+            cnt_cerrados_ia = int(es_cerrado_ia.sum())
+            cnt_cerrados_humanos = int((~es_omitido_torta).sum())
+            pct_ia = round((cnt_cerrados_ia / tot_sem_cer * 100), 2) if tot_sem_cer > 0 else 0.0
+
+            df_target_cerrados["agente_nom"] = df_target_cerrados.apply(agrupar_agente_donut_wbr, axis=1)
+            df_ag_pie = df_target_cerrados[~es_omitido_torta]["agente_nom"].value_counts().reset_index()
+            df_ag_pie.columns = ["Agente", "Cerrados"]
+            tablas_wbr.append(("Cierres por agente", df_ag_pie.copy()))
+
+            palette_donut = [
+                "#0369a1", "#0284c7", "#38bdf8", "#0ea5e9", 
+                "#7dd3fc", "#bae6fd", "#94a3b8", "#cbd5e1"
+            ]
+
+            fig_pie_w = go.Figure(data=[go.Pie(
+                labels=df_ag_pie["Agente"],
+                values=df_ag_pie["Cerrados"],
+                hole=0.45,
+                textinfo="label+value+percent",
+                texttemplate="<b>%{label}</b><br>%{value} (%{percent})",
+                textposition="outside",
+                insidetextorientation="horizontal",
+                marker=dict(colors=palette_donut, line=dict(color="#0b1120", width=2)),
+                showlegend=False
+            )])
+
+            fig_pie_w.update_layout(
+                hovermode=False,
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                font=dict(color="#cbd5e1", size=11),
+                margin=dict(t=30, b=30, l=40, r=40),
+                height=360
+            )
+            mostrar_grafico_wbr(fig_pie_w, 'Chats cerrados por agente', use_container_width=True)
+
+            cuentas_unicas = df_target["tenant"].nunique() if "tenant" in df_target.columns else 0
+            empresas_unicas = df_target["company"].nunique() if "company" in df_target.columns else 0
+            num_agentes_activos = df_ag_pie[df_ag_pie["Agente"] != "Nivel 2 (L2)"]["Agente"].nunique()
+            prom_por_agente = round(cnt_cerrados_humanos / num_agentes_activos, 2) if num_agentes_activos > 0 else 0.0
+
+            st.markdown(f"""
+            <div class="metric-card" style="border-left: 4px solid #38bdf8; text-align: center; height: 115px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 10px 14px;">
+                <div class="metric-card-title" style="justify-content: center; margin: 0;"># Contactos Promedio por Agente: <span style="color:#38bdf8; font-size:1.1rem; font-weight:700; margin-left:6px;">{prom_por_agente}</span></div>
+                <div style="font-size: 0.8rem; color: #94a3b8; margin-top: 4px;">
+                    <b>{cuentas_unicas}</b> Cuentas Atendidas | <b>{empresas_unicas}</b> Empresas Atendidas
+                </div>
+                <div style="font-size: 0.74rem; color: #64748b; margin-top: 4px; border-top: 1px solid #334155; padding-top: 3px;">
+                    <b>{cnt_cerrados_ia} chats ({pct_ia}%)</b> gestionados por IA.
+                </div>
             </div>
-        </div>
-        """, unsafe_allow_html=True)
+            """, unsafe_allow_html=True)
 
     st.markdown("---")
 
@@ -7399,67 +7400,68 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     tot_l3_neg = len(df_l3_neg)
     pct_l3_sobre_total_neg = round((tot_l3_neg / tot_negativas * 100), 1) if tot_negativas > 0 else 0.0
 
-    col_card_l1, col_matriz_l1 = st.columns([1, 2.5])
+    with st.container(key="wbr_mobile_s5"):
+        col_card_l1, col_matriz_l1 = st.columns([1, 2.5])
 
-    with col_card_l1:
-        st.markdown(f"""
-        <div class="metric-card" style="border-left: 4px solid #f59e0b; text-align: center; height: calc(100% - 10px); min-height: 200px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-            <div class="metric-card-title" style="justify-content: center; font-size: 0.82rem;">CASOS NIVEL L1</div>
-            <div class="metric-card-value" style="font-size: 3.4rem; color: #f59e0b; margin: 8px 0;">{tot_l1_neg}</div>
-            <div class="metric-card-sub" style="color: #94a3b8; font-size: 0.85rem;">
-                <b>{pct_l1_del_total}%</b> del total de reclamos ({tot_negativas} casos)
+        with col_card_l1:
+            st.markdown(f"""
+            <div class="metric-card" style="border-left: 4px solid #f59e0b; text-align: center; height: calc(100% - 10px); min-height: 200px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                <div class="metric-card-title" style="justify-content: center; font-size: 0.82rem;">CASOS NIVEL L1</div>
+                <div class="metric-card-value" style="font-size: 3.4rem; color: #f59e0b; margin: 8px 0;">{tot_l1_neg}</div>
+                <div class="metric-card-sub" style="color: #94a3b8; font-size: 0.85rem;">
+                    <b>{pct_l1_del_total}%</b> del total de reclamos ({tot_negativas} casos)
+                </div>
             </div>
-        </div>
-        """, unsafe_allow_html=True)
+            """, unsafe_allow_html=True)
 
-    with col_matriz_l1:
-        if not df_l1_neg.empty:
-            df_l1_neg["agente_nom"] = df_l1_neg["agente_asignado"].fillna("Sin asignar").astype(str).str.strip()
-            
-            pivot_l1 = df_l1_neg.pivot_table(
-                index="agente_nom",
-                columns="rating_int",
-                values="id",
-                aggfunc="count",
-                fill_value=0
-            ).reset_index()
+        with col_matriz_l1:
+            if not df_l1_neg.empty:
+                df_l1_neg["agente_nom"] = df_l1_neg["agente_asignado"].fillna("Sin asignar").astype(str).str.strip()
+                
+                pivot_l1 = df_l1_neg.pivot_table(
+                    index="agente_nom",
+                    columns="rating_int",
+                    values="id",
+                    aggfunc="count",
+                    fill_value=0
+                ).reset_index()
 
-            for col_star in [3, 2, 1]:
-                if col_star not in pivot_l1.columns:
-                    pivot_l1[col_star] = 0
+                for col_star in [3, 2, 1]:
+                    if col_star not in pivot_l1.columns:
+                        pivot_l1[col_star] = 0
 
-            pivot_l1["Todos los casos"] = pivot_l1[3] + pivot_l1[2] + pivot_l1[1]
-            pivot_l1["% del Total a L1"] = pivot_l1["Todos los casos"].apply(
-                lambda c: f"{round((c / tot_l1_neg * 100), 1)}%" if tot_l1_neg > 0 else "0%"
-            )
+                pivot_l1["Todos los casos"] = pivot_l1[3] + pivot_l1[2] + pivot_l1[1]
+                pivot_l1["% del Total a L1"] = pivot_l1["Todos los casos"].apply(
+                    lambda c: f"{round((c / tot_l1_neg * 100), 1)}%" if tot_l1_neg > 0 else "0%"
+                )
 
-            pivot_l1 = pivot_l1.rename(columns={
-                "agente_nom": "Agente Asignado",
-                3: "Regular (3★)",
-                2: "Malo (2★)",
-                1: "Muy malo (1★)"
-            })
+                pivot_l1 = pivot_l1.rename(columns={
+                    "agente_nom": "Agente Asignado",
+                    3: "Regular (3★)",
+                    2: "Malo (2★)",
+                    1: "Muy malo (1★)"
+                })
 
-            cols_show_l1 = ["Agente Asignado", "Regular (3★)", "Malo (2★)", "Muy malo (1★)", "Todos los casos", "% del Total a L1"]
-            config_matriz_l1 = {
-                "Agente Asignado": st.column_config.TextColumn("Agente Asignado"),
-                "Regular (3★)": st.column_config.NumberColumn("Regular (3★)", format="%d"),
-                "Malo (2★)": st.column_config.NumberColumn("Malo (2★)", format="%d"),
-                "Muy malo (1★)": st.column_config.NumberColumn("Muy malo (1★)", format="%d"),
-                "Todos los casos": st.column_config.NumberColumn("Todos los casos", format="%d"),
-                "% del Total a L1": st.column_config.TextColumn("% del Total a L1")
-            }
-            
-            tabla_l1_pdf = pivot_l1[cols_show_l1].sort_values("Todos los casos", ascending=False)
-            tablas_wbr.append(("Distribución de fricción en Nivel 1", tabla_l1_pdf.copy()))
-            st.dataframe(
-                tabla_l1_pdf,
-                column_config=config_matriz_l1,
-                hide_index=True,
-                use_container_width=True
-            )
-        else:
-            st.markdown(f"""<div style="display:flex;align-items:center;gap:8px;color:#cbd5e1;">{icono_estado_svg("disponible", 18)}<span><strong>Excelente:</strong> No se registraron calificaciones negativas en Nivel 1 esta semana.</span></div>""", unsafe_allow_html=True)
+                cols_show_l1 = ["Agente Asignado", "Regular (3★)", "Malo (2★)", "Muy malo (1★)", "Todos los casos", "% del Total a L1"]
+                config_matriz_l1 = {
+                    "Agente Asignado": st.column_config.TextColumn("Agente Asignado"),
+                    "Regular (3★)": st.column_config.NumberColumn("Regular (3★)", format="%d"),
+                    "Malo (2★)": st.column_config.NumberColumn("Malo (2★)", format="%d"),
+                    "Muy malo (1★)": st.column_config.NumberColumn("Muy malo (1★)", format="%d"),
+                    "Todos los casos": st.column_config.NumberColumn("Todos los casos", format="%d"),
+                    "% del Total a L1": st.column_config.TextColumn("% del Total a L1")
+                }
+                
+                tabla_l1_pdf = pivot_l1[cols_show_l1].sort_values("Todos los casos", ascending=False)
+                tablas_wbr.append(("Distribución de fricción en Nivel 1", tabla_l1_pdf.copy()))
+                st.dataframe(
+                    tabla_l1_pdf,
+                    column_config=config_matriz_l1,
+                    hide_index=True,
+                    use_container_width=True
+                )
+            else:
+                st.markdown(f"""<div style="display:flex;align-items:center;gap:8px;color:#cbd5e1;">{icono_estado_svg("disponible", 18)}<span><strong>Excelente:</strong> No se registraron calificaciones negativas en Nivel 1 esta semana.</span></div>""", unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
     st.markdown("##### Motivos Normalizados de Reclamos en Nivel 1")
@@ -7514,66 +7516,67 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     # =========================================================================
     st.markdown(f"#### 6. WBR | {semana_seleccionada_str} — Detalle de Fricción en L3")
 
-    col_card_l3, col_matriz_l3 = st.columns([1, 2.5])
+    with st.container(key="wbr_mobile_s6"):
+        col_card_l3, col_matriz_l3 = st.columns([1, 2.5])
 
-    with col_card_l3:
-        st.markdown(f"""
-        <div class="metric-card" style="border-left: 4px solid #ef4444; text-align: center; height: calc(100% - 10px); min-height: 200px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center;">
-            <div class="metric-card-title" style="justify-content: center; font-size: 0.82rem;">CASOS NIVEL L3</div>
-            <div class="metric-card-value" style="font-size: 3.4rem; color: #ef4444; margin: 8px 0;">{tot_l3_neg}</div>
-            <div class="metric-card-sub" style="color: #94a3b8; font-size: 0.85rem;">
-                <b>{pct_l3_sobre_total_neg}%</b> del total de reclamos ({tot_negativas} casos)
+        with col_card_l3:
+            st.markdown(f"""
+            <div class="metric-card" style="border-left: 4px solid #ef4444; text-align: center; height: calc(100% - 10px); min-height: 200px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                <div class="metric-card-title" style="justify-content: center; font-size: 0.82rem;">CASOS NIVEL L3</div>
+                <div class="metric-card-value" style="font-size: 3.4rem; color: #ef4444; margin: 8px 0;">{tot_l3_neg}</div>
+                <div class="metric-card-sub" style="color: #94a3b8; font-size: 0.85rem;">
+                    <b>{pct_l3_sobre_total_neg}%</b> del total de reclamos ({tot_negativas} casos)
+                </div>
             </div>
-        </div>
-        """, unsafe_allow_html=True)
+            """, unsafe_allow_html=True)
 
-    with col_matriz_l3:
-        if not df_l3_neg.empty:
-            df_l3_neg["agente_nom"] = df_l3_neg["agente_asignado"].fillna("Sin asignar").astype(str).str.strip()
-            pivot_l3 = df_l3_neg.pivot_table(
-                index="agente_nom",
-                columns="rating_int",
-                values="id",
-                aggfunc="count",
-                fill_value=0
-            ).reset_index()
+        with col_matriz_l3:
+            if not df_l3_neg.empty:
+                df_l3_neg["agente_nom"] = df_l3_neg["agente_asignado"].fillna("Sin asignar").astype(str).str.strip()
+                pivot_l3 = df_l3_neg.pivot_table(
+                    index="agente_nom",
+                    columns="rating_int",
+                    values="id",
+                    aggfunc="count",
+                    fill_value=0
+                ).reset_index()
 
-            for col_star in [3, 2, 1]:
-                if col_star not in pivot_l3.columns:
-                    pivot_l3[col_star] = 0
+                for col_star in [3, 2, 1]:
+                    if col_star not in pivot_l3.columns:
+                        pivot_l3[col_star] = 0
 
-            pivot_l3["Todos los casos"] = pivot_l3[3] + pivot_l3[2] + pivot_l3[1]
-            pivot_l3["% del Total a L3"] = pivot_l3["Todos los casos"].apply(
-                lambda c: f"{round((c / tot_l3_neg * 100), 1)}%" if tot_l3_neg > 0 else "0%"
-            )
+                pivot_l3["Todos los casos"] = pivot_l3[3] + pivot_l3[2] + pivot_l3[1]
+                pivot_l3["% del Total a L3"] = pivot_l3["Todos los casos"].apply(
+                    lambda c: f"{round((c / tot_l3_neg * 100), 1)}%" if tot_l3_neg > 0 else "0%"
+                )
 
-            pivot_l3 = pivot_l3.rename(columns={
-                "agente_nom": "Agente Asignado",
-                3: "Regular (3★)",
-                2: "Malo (2★)",
-                1: "Muy malo (1★)"
-            })
+                pivot_l3 = pivot_l3.rename(columns={
+                    "agente_nom": "Agente Asignado",
+                    3: "Regular (3★)",
+                    2: "Malo (2★)",
+                    1: "Muy malo (1★)"
+                })
 
-            cols_show_l3 = ["Agente Asignado", "Regular (3★)", "Malo (2★)", "Muy malo (1★)", "Todos los casos", "% del Total a L3"]
-            config_matriz_l3 = {
-                "Agente Asignado": st.column_config.TextColumn("Agente Asignado"),
-                "Regular (3★)": st.column_config.NumberColumn("Regular (3★)", format="%d"),
-                "Malo (2★)": st.column_config.NumberColumn("Malo (2★)", format="%d"),
-                "Muy malo (1★)": st.column_config.NumberColumn("Muy malo (1★)", format="%d"),
-                "Todos los casos": st.column_config.NumberColumn("Todos los casos", format="%d"),
-                "% del Total a L3": st.column_config.TextColumn("% del Total a L3")
-            }
-            
-            tabla_l3_pdf = pivot_l3[cols_show_l3].sort_values("Todos los casos", ascending=False)
-            tablas_wbr.append(("Distribución de fricción en Nivel 3", tabla_l3_pdf.copy()))
-            st.dataframe(
-                tabla_l3_pdf,
-                column_config=config_matriz_l3,
-                hide_index=True,
-                use_container_width=True
-            )
-        else:
-            st.markdown(f"""<div style="display:flex;align-items:center;gap:8px;color:#cbd5e1;">{icono_estado_svg("disponible", 18)}<span><strong>Excelente:</strong> No se registraron calificaciones negativas en Nivel 3 esta semana.</span></div>""", unsafe_allow_html=True)
+                cols_show_l3 = ["Agente Asignado", "Regular (3★)", "Malo (2★)", "Muy malo (1★)", "Todos los casos", "% del Total a L3"]
+                config_matriz_l3 = {
+                    "Agente Asignado": st.column_config.TextColumn("Agente Asignado"),
+                    "Regular (3★)": st.column_config.NumberColumn("Regular (3★)", format="%d"),
+                    "Malo (2★)": st.column_config.NumberColumn("Malo (2★)", format="%d"),
+                    "Muy malo (1★)": st.column_config.NumberColumn("Muy malo (1★)", format="%d"),
+                    "Todos los casos": st.column_config.NumberColumn("Todos los casos", format="%d"),
+                    "% del Total a L3": st.column_config.TextColumn("% del Total a L3")
+                }
+                
+                tabla_l3_pdf = pivot_l3[cols_show_l3].sort_values("Todos los casos", ascending=False)
+                tablas_wbr.append(("Distribución de fricción en Nivel 3", tabla_l3_pdf.copy()))
+                st.dataframe(
+                    tabla_l3_pdf,
+                    column_config=config_matriz_l3,
+                    hide_index=True,
+                    use_container_width=True
+                )
+            else:
+                st.markdown(f"""<div style="display:flex;align-items:center;gap:8px;color:#cbd5e1;">{icono_estado_svg("disponible", 18)}<span><strong>Excelente:</strong> No se registraron calificaciones negativas en Nivel 3 esta semana.</span></div>""", unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
     st.markdown("##### Detalle de Casos L3 & Tickets Relacionados")
@@ -7711,69 +7714,70 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     prev_ratio = df_evol_csat.iloc[-2]["Ratio_Empresa"] if len(df_evol_csat) >= 2 else 0.0
     diff_ratio = round(foco_ratio - prev_ratio, 2)
 
-    col_g_csat, col_g_ratio = st.columns(2)
+    with st.container(key="wbr_mobile_s7"):
+        col_g_csat, col_g_ratio = st.columns(2)
 
-    with col_g_csat:
-        st.markdown("##### Satisfacción del Cliente (CSAT %)")
-        fig_bar_csat = go.Figure()
-        fig_bar_csat.add_trace(go.Bar(
-            x=df_evol_csat["Semana"],
-            y=df_evol_csat["CSAT"],
-            marker=dict(color="#0284c7", cornerradius=8),
-            text=df_evol_csat["CSAT"].apply(lambda v: f"{v}%"),
-            textposition="inside",
-            insidetextfont=dict(color="#ffffff", size=13, family="Arial Black")
-        ))
-        fig_bar_csat.update_layout(
-            hovermode=False,
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(color="#cbd5e1"),
-            xaxis=dict(gridcolor="#1e293b", title=None),
-            yaxis=dict(showgrid=False, showticklabels=False, zeroline=False, showline=False, title=None),
-            margin=dict(t=30, b=20, l=20, r=20),
-            height=360
-        )
-        mostrar_grafico_wbr(fig_bar_csat, 'Evolución semanal del CSAT', use_container_width=True)
+        with col_g_csat:
+            st.markdown("##### Satisfacción del Cliente (CSAT %)")
+            fig_bar_csat = go.Figure()
+            fig_bar_csat.add_trace(go.Bar(
+                x=df_evol_csat["Semana"],
+                y=df_evol_csat["CSAT"],
+                marker=dict(color="#0284c7", cornerradius=8),
+                text=df_evol_csat["CSAT"].apply(lambda v: f"{v}%"),
+                textposition="inside",
+                insidetextfont=dict(color="#ffffff", size=13, family="Arial Black")
+            ))
+            fig_bar_csat.update_layout(
+                hovermode=False,
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                font=dict(color="#cbd5e1"),
+                xaxis=dict(gridcolor="#1e293b", title=None),
+                yaxis=dict(showgrid=False, showticklabels=False, zeroline=False, showline=False, title=None),
+                margin=dict(t=30, b=20, l=20, r=20),
+                height=360
+            )
+            mostrar_grafico_wbr(fig_bar_csat, 'Evolución semanal del CSAT', use_container_width=True)
 
-        color_diff_csat = "#34d399" if diff_csat >= 0 else "#f43f5e"
-        st.markdown(f"""
-        <div style="background-color: #0f172a; border-radius: 10px; border: 1px solid #334155; padding: 14px 18px; font-size: 0.88rem; line-height: 1.6; text-align: center; height: 115px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;">
-            <b style="color: {color_diff_csat}; font-size: 1.1rem;">{diff_csat:+.2f}% CSAT</b>
-            <span style="color: #cbd5e1; font-size: 0.85rem;">{semana_seleccionada_str.split(' ')[0]} {target_week} ({foco_csat}%) vs Semana {sem_prev_num} ({prev_csat}%)</span>
-        </div>
-        """, unsafe_allow_html=True)
+            color_diff_csat = "#34d399" if diff_csat >= 0 else "#f43f5e"
+            st.markdown(f"""
+            <div style="background-color: #0f172a; border-radius: 10px; border: 1px solid #334155; padding: 14px 18px; font-size: 0.88rem; line-height: 1.6; text-align: center; height: 115px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center;">
+                <b style="color: {color_diff_csat}; font-size: 1.1rem;">{diff_csat:+.2f}% CSAT</b>
+                <span style="color: #cbd5e1; font-size: 0.85rem;">{semana_seleccionada_str.split(' ')[0]} {target_week} ({foco_csat}%) vs Semana {sem_prev_num} ({prev_csat}%)</span>
+            </div>
+            """, unsafe_allow_html=True)
 
-    with col_g_ratio:
-        st.markdown("##### Evolución Semana a Semana (Promedio Contactos por Empresa)")
-        fig_bar_ratio = go.Figure()
-        fig_bar_ratio.add_trace(go.Bar(
-            x=df_evol_csat["Semana"],
-            y=df_evol_csat["Ratio_Empresa"],
-            marker=dict(color="#0369a1", cornerradius=8),
-            text=df_evol_csat["Ratio_Empresa"].apply(lambda v: f"{v:.2f}"),
-            textposition="inside",
-            insidetextfont=dict(color="#ffffff", size=13, family="Arial Black")
-        ))
-        fig_bar_ratio.update_layout(
-            hovermode=False,
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(color="#cbd5e1"),
-            xaxis=dict(gridcolor="#1e293b", title=None),
-            yaxis=dict( showgrid=False, showticklabels=False, zeroline=False, showline=False, title=None),
-            margin=dict(t=30, b=20, l=20, r=20),
-            height=360
-        )
-        mostrar_grafico_wbr(fig_bar_ratio, 'Promedio de contactos por empresa', use_container_width=True)
+        with col_g_ratio:
+            st.markdown("##### Evolución Semana a Semana (Promedio Contactos por Empresa)")
+            fig_bar_ratio = go.Figure()
+            fig_bar_ratio.add_trace(go.Bar(
+                x=df_evol_csat["Semana"],
+                y=df_evol_csat["Ratio_Empresa"],
+                marker=dict(color="#0369a1", cornerradius=8),
+                text=df_evol_csat["Ratio_Empresa"].apply(lambda v: f"{v:.2f}"),
+                textposition="inside",
+                insidetextfont=dict(color="#ffffff", size=13, family="Arial Black")
+            ))
+            fig_bar_ratio.update_layout(
+                hovermode=False,
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                font=dict(color="#cbd5e1"),
+                xaxis=dict(gridcolor="#1e293b", title=None),
+                yaxis=dict( showgrid=False, showticklabels=False, zeroline=False, showline=False, title=None),
+                margin=dict(t=30, b=20, l=20, r=20),
+                height=360
+            )
+            mostrar_grafico_wbr(fig_bar_ratio, 'Promedio de contactos por empresa', use_container_width=True)
 
-        st.markdown(f"""
-        <div class="metric-card" style="border-left: 4px solid #38bdf8; text-align: center; height: 115px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 10px 14px;">
-            <div class="metric-card-title" style="justify-content: center; margin: 0;"># Contactos Promedio por Empresa</div>
-            <div class="metric-card-value" style="color: #38bdf8; font-size: 1.9rem; margin: 2px 0;">{foco_ratio:.2f}</div>
-            <div style="font-size: 0.8rem; color: #34d399; font-weight: 600;">{pct_sem_cer}% Conversaciones Cerradas</div>
-        </div>
-        """, unsafe_allow_html=True)
+            st.markdown(f"""
+            <div class="metric-card" style="border-left: 4px solid #38bdf8; text-align: center; height: 115px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; padding: 10px 14px;">
+                <div class="metric-card-title" style="justify-content: center; margin: 0;"># Contactos Promedio por Empresa</div>
+                <div class="metric-card-value" style="color: #38bdf8; font-size: 1.9rem; margin: 2px 0;">{foco_ratio:.2f}</div>
+                <div style="font-size: 0.8rem; color: #34d399; font-weight: 600;">{pct_sem_cer}% Conversaciones Cerradas</div>
+            </div>
+            """, unsafe_allow_html=True)
 
     st.markdown("---")
 
@@ -7835,46 +7839,47 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     if tot_resp_correos_w == 0 and tot_correos_cer_w > 0:
         tot_resp_correos_w = tot_correos_cer_w
 
-    col_niv_chart, col_cor_card = st.columns([1.4, 1], gap="medium")
+    with st.container(key="wbr_mobile_s8"):
+        col_niv_chart, col_cor_card = st.columns([1.4, 1], gap="medium")
 
-    with col_niv_chart:
-        st.markdown("##### Cantidad de Chats Tratados por Nivel (L1, L2 y L3)")
-        fig_niveles_wbr = go.Figure(go.Bar(
-            x=df_niveles_cnt["Nivel"],
-            y=df_niveles_cnt["Cantidad"],
-            text=df_niveles_cnt["Texto"],
-            textposition="outside",
-            cliponaxis=False,
-            marker=dict(color=["#0284c7", "#38bdf8", "#f97316"], cornerradius=8),
-            textfont=dict(color="#f8fafc", size=12, family="Arial Black")
-        ))
-        fig_niveles_wbr.update_layout(
-            hovermode=False,
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            font=dict(color="#cbd5e1", size=12),
-            xaxis=dict(gridcolor="#1e293b", title=None),
-            yaxis=dict(showgrid=False, showticklabels=False, zeroline=False, showline=False, title=None),
-            margin=dict(t=35, b=20, l=20, r=20),
-            height=320
-        )
-        mostrar_grafico_wbr(fig_niveles_wbr, 'Chats tratados por nivel L1, L2 y L3', use_container_width=True)
+        with col_niv_chart:
+            st.markdown("##### Cantidad de Chats Tratados por Nivel (L1, L2 y L3)")
+            fig_niveles_wbr = go.Figure(go.Bar(
+                x=df_niveles_cnt["Nivel"],
+                y=df_niveles_cnt["Cantidad"],
+                text=df_niveles_cnt["Texto"],
+                textposition="outside",
+                cliponaxis=False,
+                marker=dict(color=["#0284c7", "#38bdf8", "#f97316"], cornerradius=8),
+                textfont=dict(color="#f8fafc", size=12, family="Arial Black")
+            ))
+            fig_niveles_wbr.update_layout(
+                hovermode=False,
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                font=dict(color="#cbd5e1", size=12),
+                xaxis=dict(gridcolor="#1e293b", title=None),
+                yaxis=dict(showgrid=False, showticklabels=False, zeroline=False, showline=False, title=None),
+                margin=dict(t=35, b=20, l=20, r=20),
+                height=320
+            )
+            mostrar_grafico_wbr(fig_niveles_wbr, 'Chats tratados por nivel L1, L2 y L3', use_container_width=True)
 
-    with col_cor_card:
-        st.markdown("##### Gestión de Correos Electrónicos (Intercom)")
-        pct_cor_res = round((tot_correos_cer_w / tot_correos_rec_w * 100), 1) if tot_correos_rec_w > 0 else 0.0
-        st.markdown(f"""
-        <div class="metric-card" style="border-left: 4px solid #38bdf8; text-align: center; height: 155px; display: flex; flex-direction: column; justify-content: center; margin-bottom: 12px;">
-            <div class="metric-card-title" style="justify-content: center;">HILOS CERRADOS / RECIBIDOS</div>
-            <div class="metric-card-value" style="font-size: 2.4rem; color: #38bdf8;">{tot_correos_cer_w:,} <span style="font-size: 1.1rem; color: #94a3b8;">/ {tot_correos_rec_w:,} recibidos</span></div>
-            <div class="metric-card-sub" style="color: #34d399; font-weight: 600;">{pct_cor_res}% tasa de cierre semanal</div>
-        </div>
-        <div class="metric-card" style="border-left: 4px solid #10b981; text-align: center; height: 145px; display: flex; flex-direction: column; justify-content: center;">
-            <div class="metric-card-title" style="justify-content: center;">TOTAL RESPUESTAS ENVIADAS</div>
-            <div class="metric-card-value" style="font-size: 2.2rem; color: #34d399;">{tot_resp_correos_w:,}</div>
-            <div class="metric-card-sub" style="color: #94a3b8;">Interacciones humanas por correo (cc soporte)</div>
-        </div>
-        """, unsafe_allow_html=True)
+        with col_cor_card:
+            st.markdown("##### Gestión de Correos Electrónicos (Intercom)")
+            pct_cor_res = round((tot_correos_cer_w / tot_correos_rec_w * 100), 1) if tot_correos_rec_w > 0 else 0.0
+            st.markdown(f"""
+            <div class="metric-card" style="border-left: 4px solid #38bdf8; text-align: center; height: 155px; display: flex; flex-direction: column; justify-content: center; margin-bottom: 12px;">
+                <div class="metric-card-title" style="justify-content: center;">HILOS CERRADOS / RECIBIDOS</div>
+                <div class="metric-card-value" style="font-size: 2.4rem; color: #38bdf8;">{tot_correos_cer_w:,} <span style="font-size: 1.1rem; color: #94a3b8;">/ {tot_correos_rec_w:,} recibidos</span></div>
+                <div class="metric-card-sub" style="color: #34d399; font-weight: 600;">{pct_cor_res}% tasa de cierre semanal</div>
+            </div>
+            <div class="metric-card" style="border-left: 4px solid #10b981; text-align: center; height: 145px; display: flex; flex-direction: column; justify-content: center;">
+                <div class="metric-card-title" style="justify-content: center;">TOTAL RESPUESTAS ENVIADAS</div>
+                <div class="metric-card-value" style="font-size: 2.2rem; color: #34d399;">{tot_resp_correos_w:,}</div>
+                <div class="metric-card-sub" style="color: #94a3b8;">Interacciones humanas por correo (cc soporte)</div>
+            </div>
+            """, unsafe_allow_html=True)
 
     st.markdown("---")
     
