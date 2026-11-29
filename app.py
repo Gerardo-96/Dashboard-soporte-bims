@@ -6882,6 +6882,10 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
         df_motivos_semana = df_motivos_semana[
             df_motivos_semana["motivo_recurrente_wbr"].notna()
             & (df_motivos_semana["motivo_recurrente_wbr"].str.strip() != "")
+            & (
+                df_motivos_semana["motivo_recurrente_wbr"]
+                .apply(normalizar_texto_regla) != "solicitud de agente humano"
+            )
         ]
         df_top_motivos = (
             df_motivos_semana["motivo_recurrente_wbr"]
