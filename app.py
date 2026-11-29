@@ -1218,6 +1218,62 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
         .st-key-wbr_mobile_s6 [data-testid="stDataFrame"] {
             overflow-x: auto !important;
         }
+
+        /* Evita que los gráficos puntuales hereden el ancho intrínseco
+           de una tarjeta/columna interna después del apilado móvil. */
+        .st-key-wbr_mobile_s2 [data-testid="stVerticalBlock"],
+        .st-key-wbr_mobile_s7 [data-testid="stVerticalBlock"],
+        .st-key-wbr_mobile_s8 [data-testid="stVerticalBlock"],
+        .st-key-wbr_mobile_s5 [data-testid="stVerticalBlock"],
+        .st-key-wbr_mobile_s6 [data-testid="stVerticalBlock"] {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            align-items: stretch !important;
+        }
+
+        .st-key-wbr_mobile_s2 [data-testid="stElementContainer"]:has(.js-plotly-plot),
+        .st-key-wbr_mobile_s7 [data-testid="stElementContainer"]:has(.js-plotly-plot),
+        .st-key-wbr_mobile_s8 [data-testid="stElementContainer"]:has(.js-plotly-plot) {
+            display: block !important;
+            flex: 1 1 100% !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            align-self: stretch !important;
+        }
+
+        .st-key-wbr_mobile_s2 [data-testid="stPlotlyChart"],
+        .st-key-wbr_mobile_s7 [data-testid="stPlotlyChart"],
+        .st-key-wbr_mobile_s8 [data-testid="stPlotlyChart"],
+        .st-key-wbr_mobile_s2 [data-testid="stPlotlyChart"] > div,
+        .st-key-wbr_mobile_s7 [data-testid="stPlotlyChart"] > div,
+        .st-key-wbr_mobile_s8 [data-testid="stPlotlyChart"] > div,
+        .st-key-wbr_mobile_s2 .js-plotly-plot,
+        .st-key-wbr_mobile_s7 .js-plotly-plot,
+        .st-key-wbr_mobile_s8 .js-plotly-plot,
+        .st-key-wbr_mobile_s2 .plot-container,
+        .st-key-wbr_mobile_s7 .plot-container,
+        .st-key-wbr_mobile_s8 .plot-container,
+        .st-key-wbr_mobile_s2 .svg-container,
+        .st-key-wbr_mobile_s7 .svg-container,
+        .st-key-wbr_mobile_s8 .svg-container {
+            display: block !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+        }
+
+        .st-key-wbr_mobile_s5 [data-testid="stElementContainer"],
+        .st-key-wbr_mobile_s6 [data-testid="stElementContainer"],
+        .st-key-wbr_mobile_s5 table,
+        .st-key-wbr_mobile_s6 table {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+        }
     }
 
 </style>
