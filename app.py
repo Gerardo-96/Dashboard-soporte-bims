@@ -689,7 +689,6 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
         div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card) {
             display: flex !important;
             flex-direction: row !important;
-            flex-direction: row !important;
             flex-wrap: wrap !important;
             align-items: stretch !important;
             justify-content: flex-start !important;
@@ -3494,7 +3493,6 @@ st.markdown("""
         div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-card),
         div[data-testid="stHorizontalBlock"]:has(.bims-csat-kpi-card) {
             display: flex !important;
-            flex-direction: row !important;
             flex-direction: row !important;
             flex-wrap: wrap !important;
             align-items: stretch !important;
