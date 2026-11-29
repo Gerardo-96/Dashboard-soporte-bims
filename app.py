@@ -895,46 +895,6 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
         }
     }
 
-    /* WBR: cada columna de gráficos ocupa todo el ancho disponible en móvil.
-       Se fuerzan también los wrappers internos que Streamlit/Plotly dimensionan por separado. */
-    @media (max-width: 600px) {
-        div[data-testid="stHorizontalBlock"]:has(.bims-wbr-stack-anchor) {
-            display: flex !important;
-            flex-direction: column !important;
-            flex-wrap: nowrap !important;
-            align-items: stretch !important;
-            justify-content: flex-start !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            gap: 0.8rem !important;
-            margin-left: 0 !important;
-            margin-right: 0 !important;
-        }
-        div[data-testid="stHorizontalBlock"]:has(.bims-wbr-stack-anchor) > div[data-testid="column"],
-        div[data-testid="stHorizontalBlock"]:has(.bims-wbr-stack-anchor) div[data-testid="column"]:has(.bims-wbr-stack-anchor) {
-            display: flex !important;
-            flex: 0 0 100% !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            min-width: 0 !important;
-            align-self: stretch !important;
-            box-sizing: border-box !important;
-            padding-left: 0 !important;
-            padding-right: 0 !important;
-        }
-        div[data-testid="stHorizontalBlock"]:has(.bims-wbr-stack-anchor) > div[data-testid="column"] > div,
-        div[data-testid="stHorizontalBlock"]:has(.bims-wbr-stack-anchor) [data-testid="stVerticalBlock"],
-        div[data-testid="stHorizontalBlock"]:has(.bims-wbr-stack-anchor) [data-testid="stElementContainer"],
-        div[data-testid="stHorizontalBlock"]:has(.bims-wbr-stack-anchor) [data-testid="stPlotlyChart"],
-        div[data-testid="stHorizontalBlock"]:has(.bims-wbr-stack-anchor) .js-plotly-plot,
-        div[data-testid="stHorizontalBlock"]:has(.bims-wbr-stack-anchor) .plot-container {
-            width: 100% !important;
-            max-width: 100% !important;
-            min-width: 0 !important;
-            box-sizing: border-box !important;
-        }
-    }
-
     /* SLA: separación real entre filas de tarjetas en pantallas móviles. */
     @media (max-width: 600px) {
         div[data-testid="stHorizontalBlock"]:has(.bims-sla-kpi-anchor) {
@@ -1148,51 +1108,6 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
     /* Correcciones estrictamente móviles: WBR y espacio residual de la
        navegación trasladada al encabezado. Escritorio conserva su diseño. */
     @media screen and (max-width: 767px) {
-        /* WBR móvil: cada fila que debe apilarse lleva un marcador dentro
-           de su primera columna. Se identifica la fila real de Streamlit, sin
-           depender del contenedor de la pestaña ni afectar otras secciones. */
-        .bims-wbr-mobile-stack-anchor {
-            display: none !important;
-        }
-        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"] .bims-wbr-mobile-stack-anchor) {
-            display: flex !important;
-            flex-direction: column !important;
-            flex-wrap: nowrap !important;
-            align-items: stretch !important;
-            justify-content: flex-start !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            min-width: 0 !important;
-            gap: 1rem !important;
-            margin-left: 0 !important;
-            margin-right: 0 !important;
-        }
-        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"] .bims-wbr-mobile-stack-anchor) > div[data-testid="column"] {
-            display: flex !important;
-            flex: 0 0 100% !important;
-            flex-basis: 100% !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            min-width: 0 !important;
-            align-self: stretch !important;
-            padding-left: 0 !important;
-            padding-right: 0 !important;
-            margin: 0 !important;
-            box-sizing: border-box !important;
-        }
-        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"] .bims-wbr-mobile-stack-anchor) > div[data-testid="column"] > div,
-        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"] .bims-wbr-mobile-stack-anchor) [data-testid="stVerticalBlock"],
-        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"] .bims-wbr-mobile-stack-anchor) [data-testid="stElementContainer"],
-        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"] .bims-wbr-mobile-stack-anchor) [data-testid="stPlotlyChart"],
-        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"] .bims-wbr-mobile-stack-anchor) [data-testid="stDataFrame"],
-        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"] .bims-wbr-mobile-stack-anchor) .js-plotly-plot,
-        div[data-testid="stHorizontalBlock"]:has(> div[data-testid="column"] .bims-wbr-mobile-stack-anchor) .plot-container {
-            width: 100% !important;
-            max-width: 100% !important;
-            min-width: 0 !important;
-            box-sizing: border-box !important;
-        }
-
         /* El tablist ya vive en la cabecera: colapsar la reserva original
            y sus wrappers vacíos para que no quede una franja sobre el informe. */
         #bims-main-tabs-wrapper {
@@ -1236,6 +1151,69 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
         .stTabs [data-baseweb="tab-panel"] [data-testid="stVerticalBlock"]:first-child {
             margin-top: 0 !important;
             padding-top: 0 !important;
+        }
+    }
+
+
+    /* WBR — refactor responsive estructural, aislado del resto del dashboard.
+       Las filas que contienen gráficos o tablas se apilan automáticamente.
+       Las filas compuestas solo por KPI no coinciden con estos selectores. */
+    @media screen and (max-width: 767px) {
+        .st-key-bims_wbr_mobile_scope {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+        }
+        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stPlotlyChart"]),
+        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stDataFrame"]),
+        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stTable"]) {
+            display: flex !important;
+            flex-direction: column !important;
+            flex-wrap: nowrap !important;
+            align-items: stretch !important;
+            justify-content: flex-start !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            gap: 1rem !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+        }
+        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stPlotlyChart"]) > div[data-testid="column"],
+        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stDataFrame"]) > div[data-testid="column"],
+        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stTable"]) > div[data-testid="column"] {
+            display: flex !important;
+            flex: 0 0 100% !important;
+            flex-basis: 100% !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            align-self: stretch !important;
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+            margin: 0 !important;
+            box-sizing: border-box !important;
+        }
+        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stPlotlyChart"]) > div[data-testid="column"] > div,
+        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stDataFrame"]) > div[data-testid="column"] > div,
+        .st-key-bims_wbr_mobile_scope div[data-testid="stHorizontalBlock"]:has([data-testid="stTable"]) > div[data-testid="column"] > div,
+        .st-key-bims_wbr_mobile_scope [data-testid="stVerticalBlock"],
+        .st-key-bims_wbr_mobile_scope [data-testid="stElementContainer"],
+        .st-key-bims_wbr_mobile_scope [data-testid="stPlotlyChart"],
+        .st-key-bims_wbr_mobile_scope [data-testid="stDataFrame"],
+        .st-key-bims_wbr_mobile_scope [data-testid="stTable"],
+        .st-key-bims_wbr_mobile_scope .js-plotly-plot,
+        .st-key-bims_wbr_mobile_scope .plot-container,
+        .st-key-bims_wbr_mobile_scope .svg-container {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            box-sizing: border-box !important;
+        }
+        .st-key-bims_wbr_mobile_scope .bims-wbr-ext-kpi {
+            width: 100% !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
         }
     }
 
@@ -6881,8 +6859,6 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     col_dia_bar, col_pie_ag = st.columns([1.2, 1])
 
     with col_dia_bar:
-        st.markdown('<div class="bims-wbr-mobile-stack-anchor"></div>', unsafe_allow_html=True)
-        st.markdown('<div class="bims-wbr-stack-anchor"></div>', unsafe_allow_html=True)
         st.markdown("##### Chats Recibidos vs. Chats Cerrados (Día a Día)")
 
         dias_semana_l_d = [fecha_ref_sem.date() + timedelta(days=d) for d in range(7)]
@@ -6957,7 +6933,6 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
         """, unsafe_allow_html=True)
 
     with col_pie_ag:
-        st.markdown('<div class="bims-wbr-stack-anchor"></div>', unsafe_allow_html=True)
         st.markdown("##### Q. de chats cerrados por Agentes")
         
         agentes_excluir_pie = [
@@ -7148,7 +7123,6 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     col_g_gest, col_g_1ra = st.columns(2)
 
     with col_g_gest:
-        st.markdown('<div class="bims-wbr-mobile-stack-anchor"></div>', unsafe_allow_html=True)
         st.markdown("##### Tiempo promedio total de gestión (min)")
         fig_bar_gest = go.Figure()
         fig_bar_gest.add_trace(go.Bar(
@@ -7296,7 +7270,6 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     col_p_niv, col_p_sent = st.columns([1.3, 1])
 
     with col_p_niv:
-        st.markdown('<div class="bims-wbr-mobile-stack-anchor"></div>', unsafe_allow_html=True)
         st.markdown("##### Q. de Puntuaciones por Nivel (Solo Calificados)")
 
         mapa_escala = {
@@ -7428,7 +7401,6 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     col_card_l1, col_matriz_l1 = st.columns([1, 2.5])
 
     with col_card_l1:
-        st.markdown('<div class="bims-wbr-mobile-stack-anchor"></div>', unsafe_allow_html=True)
         st.markdown(f"""
         <div class="metric-card" style="border-left: 4px solid #f59e0b; text-align: center; height: calc(100% - 10px); min-height: 200px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center;">
             <div class="metric-card-title" style="justify-content: center; font-size: 0.82rem;">CASOS NIVEL L1</div>
@@ -7544,7 +7516,6 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     col_card_l3, col_matriz_l3 = st.columns([1, 2.5])
 
     with col_card_l3:
-        st.markdown('<div class="bims-wbr-mobile-stack-anchor"></div>', unsafe_allow_html=True)
         st.markdown(f"""
         <div class="metric-card" style="border-left: 4px solid #ef4444; text-align: center; height: calc(100% - 10px); min-height: 200px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; align-items: center;">
             <div class="metric-card-title" style="justify-content: center; font-size: 0.82rem;">CASOS NIVEL L3</div>
@@ -7742,7 +7713,6 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     col_g_csat, col_g_ratio = st.columns(2)
 
     with col_g_csat:
-        st.markdown('<div class="bims-wbr-mobile-stack-anchor"></div>', unsafe_allow_html=True)
         st.markdown("##### Satisfacción del Cliente (CSAT %)")
         fig_bar_csat = go.Figure()
         fig_bar_csat.add_trace(go.Bar(
@@ -7867,7 +7837,6 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     col_niv_chart, col_cor_card = st.columns([1.4, 1], gap="medium")
 
     with col_niv_chart:
-        st.markdown('<div class="bims-wbr-mobile-stack-anchor"></div>', unsafe_allow_html=True)
         st.markdown("##### Cantidad de Chats Tratados por Nivel (L1, L2 y L3)")
         fig_niveles_wbr = go.Figure(go.Bar(
             x=df_niveles_cnt["Nivel"],
@@ -7942,7 +7911,6 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     col_ext_pie, col_ext_dias = st.columns([1, 1.15], gap="medium")
 
     with col_ext_pie:
-        st.markdown('<div class="bims-wbr-mobile-stack-anchor"></div>', unsafe_allow_html=True)
         st.markdown(f"""
         <div class="bims-wbr-ext-kpi" style="padding: 14px 20px; text-align: center; display: flex; flex-direction: column; justify-content: center;">
             <div style="color: #94a3b8; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase;">CHATS CERRADOS EN HORARIO EXTENDIDO</div>
