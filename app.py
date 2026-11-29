@@ -1274,6 +1274,33 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
             min-width: 0 !important;
             box-sizing: border-box !important;
         }
+
+        /* Sobrescribe la regla global de tarjetas KPI (:has(.metric-card)),
+           que estaba volviendo a repartir estas columnas en formato tarjeta. */
+        .st-key-wbr_mobile_s2 div[data-testid="stHorizontalBlock"]:has(.metric-card),
+        .st-key-wbr_mobile_s5 div[data-testid="stHorizontalBlock"]:has(.metric-card),
+        .st-key-wbr_mobile_s6 div[data-testid="stHorizontalBlock"]:has(.metric-card),
+        .st-key-wbr_mobile_s7 div[data-testid="stHorizontalBlock"]:has(.metric-card),
+        .st-key-wbr_mobile_s8 div[data-testid="stHorizontalBlock"]:has(.metric-card) {
+            display: flex !important;
+            flex-direction: column !important;
+            flex-wrap: nowrap !important;
+            align-items: stretch !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+        }
+
+        .st-key-wbr_mobile_s2 div[data-testid="stHorizontalBlock"]:has(.metric-card) > div[data-testid="column"],
+        .st-key-wbr_mobile_s5 div[data-testid="stHorizontalBlock"]:has(.metric-card) > div[data-testid="column"],
+        .st-key-wbr_mobile_s6 div[data-testid="stHorizontalBlock"]:has(.metric-card) > div[data-testid="column"],
+        .st-key-wbr_mobile_s7 div[data-testid="stHorizontalBlock"]:has(.metric-card) > div[data-testid="column"],
+        .st-key-wbr_mobile_s8 div[data-testid="stHorizontalBlock"]:has(.metric-card) > div[data-testid="column"] {
+            flex: 0 0 100% !important;
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+        }
     }
 
 </style>
