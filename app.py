@@ -1155,13 +1155,14 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
     }
 
 
-    /* WBR: ajustes exclusivos para móvil. En escritorio se conserva el layout original. */
-    @media (max-width: 768px) {
+    /* WBR: reflujo en pantallas estrechas; escritorio amplio no cambia. */
+    @media screen and (max-width: 1024px) {
         .st-key-wbr_mobile_s2,
         .st-key-wbr_mobile_s5,
         .st-key-wbr_mobile_s6,
         .st-key-wbr_mobile_s7,
         .st-key-wbr_mobile_s8 {
+            display: block !important;
             width: 100% !important;
             max-width: 100% !important;
             min-width: 0 !important;
@@ -1172,9 +1173,9 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
         .st-key-wbr_mobile_s6 [data-testid="stHorizontalBlock"],
         .st-key-wbr_mobile_s7 [data-testid="stHorizontalBlock"],
         .st-key-wbr_mobile_s8 [data-testid="stHorizontalBlock"] {
-            display: grid !important;
-            grid-template-columns: minmax(0, 1fr) !important;
-            grid-auto-flow: row !important;
+            display: flex !important;
+            flex-direction: column !important;
+            flex-wrap: nowrap !important;
             align-items: stretch !important;
             gap: 1rem !important;
             width: 100% !important;
@@ -1188,12 +1189,12 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
         .st-key-wbr_mobile_s6 [data-testid="stHorizontalBlock"] > [data-testid="column"],
         .st-key-wbr_mobile_s7 [data-testid="stHorizontalBlock"] > [data-testid="column"],
         .st-key-wbr_mobile_s8 [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+            display: block !important;
+            flex: 0 0 100% !important;
             width: 100% !important;
-            min-width: 0 !important;
             max-width: 100% !important;
-            flex: none !important;
-            padding-left: 0 !important;
-            padding-right: 0 !important;
+            min-width: 0 !important;
+            padding: 0 !important;
             margin: 0 !important;
             box-sizing: border-box !important;
         }
@@ -1206,6 +1207,7 @@ div[data-testid="stHorizontalBlock"]:has(.metric-card) {
         .st-key-wbr_mobile_s2 .js-plotly-plot,
         .st-key-wbr_mobile_s7 .js-plotly-plot,
         .st-key-wbr_mobile_s8 .js-plotly-plot {
+            display: block !important;
             width: 100% !important;
             max-width: 100% !important;
             min-width: 0 !important;
