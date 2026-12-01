@@ -5267,6 +5267,7 @@ with tab_operativo:
                         name="CSAT (%)",
                         text=[f"<b>{v:.1f}%</b>" for v in df_evo_csat["CSAT %"]],
                         textposition="top center",
+                        cliponaxis=False,
                         textfont=dict(color="#f8fafc", size=11),
                         marker=dict(
                             size=8,
@@ -5307,7 +5308,7 @@ with tab_operativo:
                     fig_csat.update_layout(
                         xaxis=dict(
                             title=None,
-                            range=[-0.25, total_semanas - 0.75],
+                            range=[-0.8, total_semanas - 0.2],
                             showgrid=False,
                             zeroline=False,
                             tickfont=dict(color="#94a3b8", size=11)
@@ -5351,7 +5352,7 @@ with tab_operativo:
                                 if (container) container.style.pointerEvents = 'none';
                                 chart.style.pointerEvents = 'none';
                                 window.parent.Plotly.relayout(chart, {{
-                                    'xaxis.range': [Math.max(-0.25, {total_semanas} - 10.75), {total_semanas} - 0.75],
+                                    'xaxis.range': [Math.max(-0.8, {total_semanas} - 10.8), {total_semanas} - 0.2],
                                     'xaxis.autorange': false
                                 }});
                             }} else {{
