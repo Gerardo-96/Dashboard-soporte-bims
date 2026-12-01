@@ -5270,7 +5270,10 @@ with tab_operativo:
                         mode="lines+markers+text",
                         name="CSAT (%)",
                         text=[f"<b>{v:.1f}%</b>" for v in df_evo_csat["CSAT %"]],
-                        textposition="top center",
+                        textposition=(
+                            ["top right"] + ["top center"] * max(0, len(df_evo_csat) - 2) + ["top left"]
+                            if len(df_evo_csat) > 1 else ["top center"]
+                        ),
                         cliponaxis=False,
                         textfont=dict(color="#f8fafc", size=11),
                         marker=dict(
