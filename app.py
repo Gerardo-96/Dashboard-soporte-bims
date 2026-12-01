@@ -5185,7 +5185,11 @@ with tab_operativo:
                         mode="lines+markers+text",
                         name="CSAT (%)",
                         text=[f"<b>{v:.1f}%</b>" for v in df_evo_csat_diario["CSAT %"]],
-                        textposition="top center",
+                        textposition=(
+                            ["top right"] + ["top center"] * max(0, len(df_evo_csat_diario) - 1)
+                            if len(df_evo_csat_diario) > 1 else ["top center"]
+                        ),
+                        cliponaxis=False,
                         textfont=dict(color="#f8fafc", size=11),
                         marker=dict(size=9, color=colores_diarios, line=dict(color="#0f172a", width=2)),
                         customdata=df_evo_csat_diario[["Encuestas"]].to_numpy(),
