@@ -3787,7 +3787,15 @@ def obtener_df_csat_valido(df_in):
     df_c = df_c.dropna(subset=["rating_num"])
 
     if "por_agente" in df_c.columns:
-        df_c = df_c[df_c["por_agente"] == "no excluido"]
+        # Soporte Bims es una asignación técnica: sus calificaciones sí
+        # representan la experiencia del cliente y deben contar en CSAT.
+        agente_norm = (
+            df_c["agente_asignado"].fillna("").astype(str).str.strip().str.lower()
+            if "agente_asignado" in df_c.columns
+            else pd.Series("", index=df_c.index)
+        )
+        es_soporte_bims = agente_norm.eq("soporte bims")
+        df_c = df_c[(df_c["por_agente"] == "no excluido") | es_soporte_bims]
 
     return df_c.drop_duplicates(subset=["id"])
 
