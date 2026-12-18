@@ -1780,21 +1780,86 @@ def consultar_historial_tickets(filtros, pagina, por_pagina=20):
     return respuesta.data or [], int(respuesta.count or 0)
 
 
-def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
-    """Muestra el control nativo de copia de Streamlit para el Markdown del ticket."""
-    texto_ticket = str(contenido or "")
-    texto_ticket = re.split(
-        r"(?im)^#{1,6}\s*(?:\d+\.\s*)?informaci[oó]n pendiente(?:\s*/\s*|\s+y\s+)validaciones sugeridas\b.*$",
-        texto_ticket,
+def _ticket_markdown_a_texto_plano(contenido):
+    """Convierte el Markdown del ticket en texto legible para copiar, conservando URLs y bloques."""
+    texto = str(contenido or "")
+    texto = re.split(
+        r"(?im)^#{1,6}\\s*(?:\\d+\\.\\s*)?informaci[oó]n pendiente(?:\\s*/\\s*|\\s+y\\s+)validaciones sugeridas\\b.*$",
+        texto,
         maxsplit=1
-    )[0].rstrip()
-    if not texto_ticket:
+    )[0]
+    # Mantener el contenido de bloques de código, eliminando solo sus delimitadores.
+    texto = re.sub(r"(?m)^\\s*```[^\\n]*\\n?", "", texto)
+    texto = texto.replace("```", "")
+    # Enlaces Markdown: conservar el texto visible y también la URL.
+    texto = re.sub(r"!\\[([^]]*)\\]\\((https?://[^ )]+)\\)", r"\\1 (\\2)", texto)
+    texto = re.sub(r"\\[([^]]+)\\]\\((https?://[^ )]+)(?:\\s+[^)]*)?\\)", r"\\1 (\\2)", texto)
+    # Quitar formato sin eliminar el contenido.
+    texto = re.sub(r"`([^`]+)`", r"\\1", texto)
+    texto = re.sub(r"(?m)^\\s{0,3}#{1,6}\\s*", "", texto)
+    texto = re.sub(r"(?m)^\\s*>\\s?", "", texto)
+    texto = re.sub(r"(?m)^\\s*[-*+]\\s+", "• ", texto)
+    texto = re.sub(r"(?m)^\\s*\\d+[.)]\\s+", "• ", texto)
+    texto = re.sub(r"\\*\\*(.*?)\\*\\*", r"\\1", texto)
+    texto = re.sub(r"__(.*?)__", r"\\1", texto)
+    texto = re.sub(r"(?<!\\*)\\*([^*]+)\\*(?!\\*)", r"\\1", texto)
+    texto = re.sub(r"~~(.*?)~~", r"\\1", texto)
+    texto = re.sub(r"(?m)^\\s*[-_]{3,}\\s*$", "", texto)
+    return texto.strip()
+
+
+def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
+    """Renderiza un único botón que copia el ticket como texto plano."""
+    texto_plano = _ticket_markdown_a_texto_plano(contenido)
+    if not texto_plano:
         return
-    st.caption(etiqueta + " · Usá el icono de copiar en la esquina superior derecha.")
-    # st.code incorpora el botón de copia nativo del frontend de Streamlit.
-    # El área compacta evita duplicar visualmente el ticket, que se muestra
-    # debajo con su formato Markdown habitual. El icono copia el contenido completo.
-    st.code(texto_ticket, language="markdown", height=56, wrap_lines=False)
+    texto_b64 = base64.b64encode(texto_plano.encode("utf-8")).decode("ascii")
+    boton_id = "bims-copy-ticket-" + str(abs(hash(texto_b64)))
+    html = """
+    <div style="display:flex;align-items:center;margin:4px 0 12px 0;">
+      <button id="""" + boton_id + """" type="button"
+        style="display:inline-flex;align-items:center;gap:8px;border:1px solid #3b82f6;
+               border-radius:8px;padding:9px 15px;background:#2563eb;color:#fff;
+               font-size:14px;font-weight:600;cursor:pointer;">
+        <span aria-hidden="true">📋</span> """ + etiqueta + """
+      </button>
+      <span id="""" + boton_id + """-status"
+        style="margin-left:10px;font-size:13px;color:#16a34a;"></span>
+    </div>
+    <script>
+    (() => {
+      const button = document.getElementById('""" + boton_id + """');
+      const status = document.getElementById('""" + boton_id + """-status');
+      if (!button || button.dataset.bound === '1') return;
+      button.dataset.bound = '1';
+      const encoded = '""" + texto_b64 + """';
+      const binary = atob(encoded);
+      const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+      const plainText = new TextDecoder('utf-8').decode(bytes);
+      button.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(plainText);
+          } else {
+            const area = document.createElement('textarea');
+            area.value = plainText;
+            area.style.position = 'fixed';
+            area.style.left = '-9999px';
+            document.body.appendChild(area);
+            area.select();
+            const copied = document.execCommand('copy');
+            area.remove();
+            if (!copied) throw new Error('No se pudo acceder al portapapeles');
+          }
+          status.textContent = 'Copiado';
+        } catch (error) {
+          status.textContent = 'No se pudo copiar';
+        }
+      });
+    })();
+    </script>
+    """
+    st.html(html)
 
 
 @st.fragment
@@ -1866,6 +1931,7 @@ def renderizar_generador_tickets():
         justificacion = st.session_state.get("ticket_result_justificacion", "")
         if justificacion:
             st.caption("Justificación de prioridad: " + justificacion)
+        # Streamlit renderiza el Markdown como contenido enriquecido; no se muestra el código fuente.
         st.markdown(st.session_state["ticket_result_texto"])
     st.divider()
     st.markdown("#### Historial del generador")
