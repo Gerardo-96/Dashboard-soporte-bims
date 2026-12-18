@@ -1781,54 +1781,20 @@ def consultar_historial_tickets(filtros, pagina, por_pagina=20):
 
 
 def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
-    """Copia el ticket en Markdown, excluyendo información pendiente y validaciones sugeridas."""
+    """Muestra el control nativo de copia de Streamlit para el Markdown del ticket."""
     texto_ticket = str(contenido or "")
     texto_ticket = re.split(
-        r"(?im)^#{1,6}\s*(?:\d+\.\s*)?informaci[oó]n pendiente(?:\s*/\s*|\s+y\s+)validaciones sugeridas\b.*$",
+        r"(?im)^#{1,6}\\s*(?:\\d+\\.\\s*)?informaci[oó]n pendiente(?:\\s*/\\s*|\\s+y\\s+)validaciones sugeridas\\b.*$",
         texto_ticket,
         maxsplit=1
     )[0].rstrip()
-    texto_b64 = base64.b64encode(texto_ticket.encode("utf-8")).decode("ascii")
-    html = """
-    <div style="display:flex;align-items:center;gap:10px;font-family:inherit;">
-      <button id="copy-ticket-btn" type="button"
-        style="border:0;border-radius:8px;padding:9px 16px;background:#2563eb;color:white;
-               font-size:14px;font-weight:600;cursor:pointer;">
-        """ + etiqueta + """
-      </button>
-      <span id="copy-ticket-status" style="font-size:13px;color:#16a34a;"></span>
-    </div>
-    <script>
-      const encoded = '""" + texto_b64 + """';
-      const binary = atob(encoded);
-      const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
-      const ticketText = new TextDecoder('utf-8').decode(bytes);
-      const button = document.getElementById('copy-ticket-btn');
-      const status = document.getElementById('copy-ticket-status');
-      button.addEventListener('click', async () => {
-        try {
-          if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(ticketText);
-          } else {
-            const area = document.createElement('textarea');
-            area.value = ticketText;
-            area.style.position = 'fixed';
-            area.style.opacity = '0';
-            document.body.appendChild(area);
-            area.select();
-            const copied = document.execCommand('copy');
-            area.remove();
-            if (!copied) throw new Error('clipboard unavailable');
-          }
-          status.textContent = 'Ticket copiado';
-          button.textContent = 'Copiado';
-        } catch (error) {
-          status.textContent = 'No se pudo copiar automáticamente';
-        }
-      });
-    </script>
-    """
-    st.components.v1.html(html, height=48, scrolling=False)
+    if not texto_ticket:
+        return
+    st.caption(etiqueta + " · Usá el icono de copiar en la esquina superior derecha.")
+    # st.code incorpora el botón de copia nativo del frontend de Streamlit.
+    # El área compacta evita duplicar visualmente el ticket, que se muestra
+    # debajo con su formato Markdown habitual. El icono copia el contenido completo.
+    st.code(texto_ticket, language="markdown", height=56, wrap_lines=False)
 
 
 @st.fragment
