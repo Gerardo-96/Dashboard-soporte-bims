@@ -1631,24 +1631,67 @@ REPORTE ORIGINAL:
 """ + descripcion
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{TICKETS_MODELO_GEMINI}:generateContent"
-    respuesta = requests.post(
-        url,
-        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-        json={
-            "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "temperature": 0.2,
-                "maxOutputTokens": 6000,
-                "responseMimeType": "application/json"
-            }
-        },
-        timeout=60
-    )
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0.2,
+            "maxOutputTokens": 6000,
+            "responseMimeType": "application/json"
+        }
+    }
+
+    # Reintentar únicamente errores transitorios del servicio o de conexión.
+    # Son 3 intentos en total: inmediato, +2 s y +5 s.
+    max_intentos = 3
+    pausas_reintento = (2, 5)
+    estados_transitorios = {429, 500, 502, 503, 504}
+    respuesta = None
+    ultimo_error_conexion = None
+
+    for intento in range(max_intentos):
+        try:
+            respuesta = requests.post(
+                url,
+                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                json=payload,
+                timeout=60
+            )
+            if respuesta.status_code not in estados_transitorios:
+                break
+            if intento < max_intentos - 1:
+                time_lib.sleep(pausas_reintento[intento])
+        except requests.exceptions.RequestException as exc:
+            ultimo_error_conexion = exc
+            if intento < max_intentos - 1:
+                time_lib.sleep(pausas_reintento[intento])
+
+    if ultimo_error_conexion is not None and respuesta is None:
+        raise RuntimeError(
+            "No fue posible conectar con Gemini después de 3 intentos. "
+            "Tu descripción se conservó; esperá unos segundos y volvé a intentarlo."
+        ) from ultimo_error_conexion
+
+    if respuesta is None:
+        raise RuntimeError("Gemini no devolvió una respuesta. Intentá nuevamente.")
+
     if respuesta.status_code >= 400:
         try:
             detalle = respuesta.json().get("error", {}).get("message", "")
         except Exception:
             detalle = respuesta.text[:300]
+
+        if respuesta.status_code == 503:
+            raise RuntimeError(
+                "Gemini está experimentando una demanda elevada y no pudo procesar "
+                "la solicitud después de 3 intentos. Tu descripción se conservó; "
+                "esperá un momento y volvé a generar el ticket."
+            )
+        if respuesta.status_code in estados_transitorios:
+            raise RuntimeError(
+                f"Gemini sigue temporalmente no disponible (HTTP {respuesta.status_code}) "
+                "después de 3 intentos. Tu descripción se conservó; volvé a intentarlo "
+                "en unos minutos."
+            )
         raise RuntimeError(f"Gemini respondió HTTP {respuesta.status_code}. {detalle}")
 
     datos = respuesta.json()
