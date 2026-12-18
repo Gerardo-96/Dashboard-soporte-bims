@@ -1883,19 +1883,22 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
       let markdownText = new TextDecoder("utf-8").decode(bytes);
       markdownText = markdownText.replace(/\\([#*+\-_>!\[\]()])/g, "$1");
 
-      // El iframe de components.html se muestra solo para este componente.
+      // El CSS global oculta tanto el iframe como su wrapper interno de Streamlit.
+      // Recuperamos la visibilidad de los tres niveles del componente de copia.
       try {
         const frame = window.frameElement;
-        const container = frame && frame.closest('[data-testid="stElementContainer"]');
-        [container, frame].forEach(function(node) {
+        const iframeWrapper = frame && frame.closest('[data-testid="stIFrame"]');
+        const elementContainer = frame && frame.closest('[data-testid="stElementContainer"]');
+        [elementContainer, iframeWrapper, frame].forEach(function(node) {
           if (!node) return;
           node.style.setProperty("display", "block", "important");
           node.style.setProperty("visibility", "visible", "important");
           node.style.setProperty("width", "100%", "important");
-          node.style.setProperty("height", "56px", "important");
-          node.style.setProperty("min-height", "56px", "important");
-          node.style.setProperty("max-height", "56px", "important");
+          node.style.setProperty("height", "58px", "important");
+          node.style.setProperty("min-height", "58px", "important");
+          node.style.setProperty("max-height", "58px", "important");
           node.style.setProperty("overflow", "visible", "important");
+          node.style.setProperty("opacity", "1", "important");
         });
       } catch (error) {}
 
