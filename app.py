@@ -1781,35 +1781,34 @@ def consultar_historial_tickets(filtros, pagina, por_pagina=20):
 
 
 def _ticket_markdown_a_texto_plano(contenido):
-    """Convierte el Markdown del ticket en texto legible para copiar, conservando URLs y bloques."""
+    """Convierte el Markdown del ticket en texto legible, conservando URLs y contenido de código."""
     texto = str(contenido or "")
     texto = re.split(
-        r"(?im)^#{1,6}\\s*(?:\\d+\\.\\s*)?informaci[oó]n pendiente(?:\\s*/\\s*|\\s+y\\s+)validaciones sugeridas\\b.*$",
+        r"(?im)^#{1,6}\s*(?:\d+\.\s*)?informaci[oó]n pendiente(?:\s*/\s*|\s+y\s+)validaciones sugeridas\b.*$",
         texto,
         maxsplit=1
     )[0]
-    # Mantener el contenido de bloques de código, eliminando solo sus delimitadores.
-    texto = re.sub(r"(?m)^\\s*```[^\\n]*\\n?", "", texto)
-    texto = texto.replace("```", "")
-    # Enlaces Markdown: conservar el texto visible y también la URL.
-    texto = re.sub(r"!\\[([^]]*)\\]\\((https?://[^ )]+)\\)", r"\\1 (\\2)", texto)
-    texto = re.sub(r"\\[([^]]+)\\]\\((https?://[^ )]+)(?:\\s+[^)]*)?\\)", r"\\1 (\\2)", texto)
-    # Quitar formato sin eliminar el contenido.
-    texto = re.sub(r"`([^`]+)`", r"\\1", texto)
-    texto = re.sub(r"(?m)^\\s{0,3}#{1,6}\\s*", "", texto)
-    texto = re.sub(r"(?m)^\\s*>\\s?", "", texto)
-    texto = re.sub(r"(?m)^\\s*[-*+]\\s+", "• ", texto)
-    texto = re.sub(r"(?m)^\\s*\\d+[.)]\\s+", "• ", texto)
-    texto = re.sub(r"\\*\\*(.*?)\\*\\*", r"\\1", texto)
-    texto = re.sub(r"__(.*?)__", r"\\1", texto)
-    texto = re.sub(r"(?<!\\*)\\*([^*]+)\\*(?!\\*)", r"\\1", texto)
-    texto = re.sub(r"~~(.*?)~~", r"\\1", texto)
-    texto = re.sub(r"(?m)^\\s*[-_]{3,}\\s*$", "", texto)
+    # Quitar delimitadores de bloques de código sin eliminar su contenido.
+    texto = texto.replace(chr(96) * 3, "")
+    # Enlaces Markdown: conservar el texto visible y mostrar también la URL.
+    texto = re.sub(r"!\[([^]]*)\]\((https?://[^ )]+)\)", r"\1 (\2)", texto)
+    texto = re.sub(r"\[([^]]+)\]\((https?://[^ )]+)(?:\s+[^)]*)?\)", r"\1 (\2)", texto)
+    # Quitar marcas de formato conservando el texto.
+    texto = re.sub(chr(96) + r"([^" + chr(96) + r"]+)" + chr(96), r"\1", texto)
+    texto = re.sub(r"(?m)^\s{0,3}#{1,6}\s*", "", texto)
+    texto = re.sub(r"(?m)^\s*>\s?", "", texto)
+    texto = re.sub(r"(?m)^\s*[-*+]\s+", "• ", texto)
+    texto = re.sub(r"(?m)^\s*\d+[.)]\s+", "• ", texto)
+    texto = re.sub(r"\*\*(.*?)\*\*", r"\1", texto)
+    texto = re.sub(r"__(.*?)__", r"\1", texto)
+    texto = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"\1", texto)
+    texto = re.sub(r"~~(.*?)~~", r"\1", texto)
+    texto = re.sub(r"(?m)^\s*[-_]{3,}\s*$", "", texto)
     return texto.strip()
 
 
 def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
-    """Renderiza un único botón que copia el ticket como texto plano."""
+    """Muestra un solo botón y copia el ticket como texto plano."""
     texto_plano = _ticket_markdown_a_texto_plano(contenido)
     if not texto_plano:
         return
@@ -1817,22 +1816,22 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
     boton_id = "bims-copy-ticket-" + str(abs(hash(texto_b64)))
     html = """
     <div style="display:flex;align-items:center;margin:4px 0 12px 0;">
-      <button id="""" + boton_id + """" type="button"
+      <button id="COPY_BUTTON_ID" type="button"
         style="display:inline-flex;align-items:center;gap:8px;border:1px solid #3b82f6;
                border-radius:8px;padding:9px 15px;background:#2563eb;color:#fff;
                font-size:14px;font-weight:600;cursor:pointer;">
-        <span aria-hidden="true">📋</span> """ + etiqueta + """
+        <span aria-hidden="true">📋</span> COPY_LABEL
       </button>
-      <span id="""" + boton_id + """-status"
+      <span id="COPY_BUTTON_ID-status"
         style="margin-left:10px;font-size:13px;color:#16a34a;"></span>
     </div>
     <script>
     (() => {
-      const button = document.getElementById('""" + boton_id + """');
-      const status = document.getElementById('""" + boton_id + """-status');
+      const button = document.getElementById('COPY_BUTTON_ID');
+      const status = document.getElementById('COPY_BUTTON_ID-status');
       if (!button || button.dataset.bound === '1') return;
       button.dataset.bound = '1';
-      const encoded = '""" + texto_b64 + """';
+      const encoded = 'COPY_TEXT_B64';
       const binary = atob(encoded);
       const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
       const plainText = new TextDecoder('utf-8').decode(bytes);
@@ -1849,7 +1848,7 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
             area.select();
             const copied = document.execCommand('copy');
             area.remove();
-            if (!copied) throw new Error('No se pudo acceder al portapapeles');
+            if (!copied) throw new Error('clipboard unavailable');
           }
           status.textContent = 'Copiado';
         } catch (error) {
@@ -1859,6 +1858,9 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
     })();
     </script>
     """
+    html = (html.replace("COPY_BUTTON_ID", boton_id)
+                .replace("COPY_LABEL", etiqueta)
+                .replace("COPY_TEXT_B64", texto_b64))
     st.html(html)
 
 
