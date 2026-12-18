@@ -1852,10 +1852,10 @@ def _ticket_markdown_a_texto_plano(contenido):
 
 
 def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
-    """Renderiza un botón visible y autocontenido para copiar el Markdown del ticket."""
+    """Renderiza un botón de copiado directamente en el DOM de Streamlit, sin iframe."""
     texto_markdown = str(contenido or "")
     texto_markdown = re.split(
-        r"(?im)^#{1,6}\s*(?:\d+\.\s*)?informaci[oó]n pendiente(?:\s*/\s*|\s+y\s+)validaciones sugeridas\b.*$",
+        r"(?im)^#{1,6}\\s*(?:\\d+\\.\\s*)?informaci[oó]n pendiente(?:\\s*/\\s*|\\s+y\\s+)validaciones sugeridas\\b.*$",
         texto_markdown,
         maxsplit=1
     )[0].strip()
@@ -1863,62 +1863,44 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
     if not texto_markdown:
         return
 
+    # El contenido se transporta codificado para que nunca pueda cerrar el script HTML.
     texto_b64 = base64.b64encode(texto_markdown.encode("utf-8")).decode("ascii")
+    boton_id = "bims-copy-" + uuid.uuid4().hex
+    estado_id = boton_id + "-status"
     html = """
     <div style="width:100%;font-family:inherit;">
-      <button id="bims-copy-ticket-button" type="button"
+      <button id="BUTTON_ID" type="button"
         style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:38px;box-sizing:border-box;border:1px solid var(--secondary-button-border-color,rgba(128,128,128,.35));border-radius:8px;padding:6px 12px;background:var(--secondary-background-color,#262730);color:var(--text-color,#fafafa);font:inherit;font-size:14px;font-weight:400;cursor:pointer;">
-        📋 COPY_LABEL
+        📋 BUTTON_LABEL
       </button>
-      <div id="bims-copy-ticket-status" role="status" aria-live="polite"
+      <div id="STATUS_ID" role="status" aria-live="polite"
         style="min-height:16px;margin-top:2px;font-size:12px;text-align:center;color:var(--text-color,#fafafa);"></div>
     </div>
     <script>
     (function() {
-      const button = document.getElementById("bims-copy-ticket-button");
-      const status = document.getElementById("bims-copy-ticket-status");
+      const button = document.getElementById("BUTTON_ID");
+      const status = document.getElementById("STATUS_ID");
       const encoded = "COPY_TEXT_B64";
       const binary = atob(encoded);
       const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
-      let markdownText = new TextDecoder("utf-8").decode(bytes);
-      markdownText = markdownText.replace(/\\([#*+\-_>!\[\]()])/g, "$1");
+      const markdownText = new TextDecoder("utf-8").decode(bytes);
 
-      // El CSS global oculta tanto el iframe como su wrapper interno de Streamlit.
-      // Recuperamos la visibilidad de los tres niveles del componente de copia.
-      try {
-        const frame = window.frameElement;
-        const iframeWrapper = frame && frame.closest('[data-testid="stIFrame"]');
-        const elementContainer = frame && frame.closest('[data-testid="stElementContainer"]');
-        [elementContainer, iframeWrapper, frame].forEach(function(node) {
-          if (!node) return;
-          node.style.setProperty("display", "block", "important");
-          node.style.setProperty("visibility", "visible", "important");
-          node.style.setProperty("width", "100%", "important");
-          node.style.setProperty("height", "58px", "important");
-          node.style.setProperty("min-height", "58px", "important");
-          node.style.setProperty("max-height", "58px", "important");
-          node.style.setProperty("overflow", "visible", "important");
-          node.style.setProperty("opacity", "1", "important");
-        });
-      } catch (error) {}
-
+      if (!button || button.dataset.copyReady === "1") return;
+      button.dataset.copyReady = "1";
       button.addEventListener("click", async function() {
         status.textContent = "Copiando…";
-        status.style.color = "#64748b";
         try {
-          const parentWin = window.parent;
-          if (parentWin.navigator.clipboard && parentWin.isSecureContext) {
-            await parentWin.navigator.clipboard.writeText(markdownText);
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(markdownText);
           } else {
-            const parentDoc = parentWin.document;
-            const area = parentDoc.createElement("textarea");
+            const area = document.createElement("textarea");
             area.value = markdownText;
             area.setAttribute("readonly", "");
             area.style.cssText = "position:fixed;top:0;left:-9999px;opacity:0;";
-            parentDoc.body.appendChild(area);
+            document.body.appendChild(area);
             area.focus();
             area.select();
-            const copied = parentDoc.execCommand("copy");
+            const copied = document.execCommand("copy");
             area.remove();
             if (!copied) throw new Error("Clipboard no disponible");
           }
@@ -1932,9 +1914,12 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
     })();
     </script>
     """
-    html = html.replace("COPY_LABEL", html_lib.escape(str(etiqueta)))
+    html = html.replace("BUTTON_ID", boton_id)
+    html = html.replace("STATUS_ID", estado_id)
+    html = html.replace("BUTTON_LABEL", html_lib.escape(str(etiqueta)))
     html = html.replace("COPY_TEXT_B64", texto_b64)
-    st.components.v1.html(html, height=58, scrolling=False)
+    # st.html se renderiza en el documento principal; no crea un iframe ocultable por el CSS global.
+    st.html(html, unsafe_allow_javascript=True)
 
 @st.fragment
 def renderizar_generador_tickets():
