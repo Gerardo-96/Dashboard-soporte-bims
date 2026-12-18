@@ -1934,7 +1934,7 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
     html = (html.replace("COPY_BUTTON_ID", boton_id)
                 .replace("COPY_LABEL", etiqueta)
                 .replace("COPY_TEXT_B64", texto_b64))
-    st.iframe(html, height=1, scrolling=False)
+    st.components.v1.html(html, height=1, scrolling=False)
 
 
 @st.fragment
