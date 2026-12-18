@@ -1852,7 +1852,7 @@ def _ticket_markdown_a_texto_plano(contenido):
 
 
 def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
-    """Inserta un botón secundario y copia el Markdown completo del ticket."""
+    """Renderiza un botón visible y autocontenido para copiar el Markdown del ticket."""
     texto_markdown = str(contenido or "")
     texto_markdown = re.split(
         r"(?im)^#{1,6}\s*(?:\d+\.\s*)?informaci[oó]n pendiente(?:\s*/\s*|\s+y\s+)validaciones sugeridas\b.*$",
@@ -1862,89 +1862,76 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
     texto_markdown = html_lib.unescape(texto_markdown)
     if not texto_markdown:
         return
+
     texto_b64 = base64.b64encode(texto_markdown.encode("utf-8")).decode("ascii")
-    boton_id = "bims-copy-ticket-" + str(abs(hash(texto_b64)))
     html = """
+    <div style="width:100%;font-family:inherit;">
+      <button id="bims-copy-ticket-button" type="button"
+        style="display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:38px;box-sizing:border-box;border:1px solid var(--secondary-button-border-color,rgba(128,128,128,.35));border-radius:8px;padding:6px 12px;background:var(--secondary-background-color,#262730);color:var(--text-color,#fafafa);font:inherit;font-size:14px;font-weight:400;cursor:pointer;">
+        📋 COPY_LABEL
+      </button>
+      <div id="bims-copy-ticket-status" role="status" aria-live="polite"
+        style="min-height:16px;margin-top:2px;font-size:12px;text-align:center;color:var(--text-color,#fafafa);"></div>
+    </div>
     <script>
     (function() {
+      const button = document.getElementById("bims-copy-ticket-button");
+      const status = document.getElementById("bims-copy-ticket-status");
+      const encoded = "COPY_TEXT_B64";
+      const binary = atob(encoded);
+      const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+      let markdownText = new TextDecoder("utf-8").decode(bytes);
+      markdownText = markdownText.replace(/\\([#*+\-_>!\[\]()])/g, "$1");
+
+      // El iframe de components.html se muestra solo para este componente.
+      try {
+        const frame = window.frameElement;
+        const container = frame && frame.closest('[data-testid="stElementContainer"]');
+        [container, frame].forEach(function(node) {
+          if (!node) return;
+          node.style.setProperty("display", "block", "important");
+          node.style.setProperty("visibility", "visible", "important");
+          node.style.setProperty("width", "100%", "important");
+          node.style.setProperty("height", "56px", "important");
+          node.style.setProperty("min-height", "56px", "important");
+          node.style.setProperty("max-height", "56px", "important");
+          node.style.setProperty("overflow", "visible", "important");
+        });
+      } catch (error) {}
+
+      button.addEventListener("click", async function() {
+        status.textContent = "Copiando…";
+        status.style.color = "#64748b";
         try {
-            const doc = window.parent.document;
-            const win = window.parent;
-            const buttonId = "COPY_BUTTON_ID";
-            const wrapperId = buttonId + "-wrapper";
-            let wrapper = doc.getElementById(wrapperId);
-            if (!wrapper) {
-                wrapper = doc.createElement("div");
-                wrapper.id = wrapperId;
-                wrapper.style.cssText = "display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0;padding:0;width:100%;";
-                const button = doc.createElement("button");
-                button.id = buttonId;
-                button.type = "button";
-                button.style.cssText = "display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:38px;box-sizing:border-box;border:1px solid var(--secondary-button-border-color, rgba(128,128,128,.35));border-radius:.5rem;padding:.25rem .75rem;background:var(--secondary-background-color, transparent);color:var(--text-color, inherit);font-size:14px;font-weight:400;cursor:pointer;";
-                button.textContent = "📋 COPY_LABEL";
-                const status = doc.createElement("span");
-                status.id = buttonId + "-status";
-                status.setAttribute("role", "status");
-                status.setAttribute("aria-live", "polite");
-                status.style.cssText = "font-size:13px;color:#16a34a;";
-                wrapper.appendChild(button);
-                wrapper.appendChild(status);
-            }
-            const frame = window.frameElement;
-            const elementContainer = frame && frame.parentElement ? frame.parentElement.parentElement : null;
-            if (elementContainer && elementContainer.parentElement && wrapper.parentElement !== elementContainer.parentElement) {
-                elementContainer.parentElement.insertBefore(wrapper, elementContainer);
-            } else if (!wrapper.parentElement) {
-                doc.body.appendChild(wrapper);
-            }
-            const button = doc.getElementById(buttonId);
-            const status = doc.getElementById(buttonId + "-status");
-            const encoded = "COPY_TEXT_B64";
-            const binary = win.atob(encoded);
-            const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
-            let markdownText = new win.TextDecoder("utf-8").decode(bytes);
-            // Eliminar escapes introducidos antes de signos de sintaxis Markdown.
-            markdownText = markdownText.replace(/\\([#*+\-_>!\[\]()])/g, "$1").replace(/\\`/g, "`");
-            if (button.__bimsCopyHandler) {
-                button.removeEventListener("click", button.__bimsCopyHandler);
-            }
-            button.__bimsCopyHandler = async function() {
-                status.textContent = "Copiando…";
-                status.style.color = "#64748b";
-                try {
-                    if (win.navigator.clipboard && win.isSecureContext) {
-                        await win.navigator.clipboard.writeText(markdownText);
-                    } else {
-                        const area = doc.createElement("textarea");
-                        area.value = markdownText;
-                        area.setAttribute("readonly", "");
-                        area.style.cssText = "position:fixed;top:0;left:-9999px;opacity:0;";
-                        doc.body.appendChild(area);
-                        area.focus();
-                        area.select();
-                        const copied = doc.execCommand("copy");
-                        area.remove();
-                        if (!copied) throw new Error("El navegador bloqueó el acceso al portapapeles.");
-                    }
-                    status.textContent = "✓ Ticket copiado";
-                    status.style.color = "#16a34a";
-                } catch (error) {
-                    status.textContent = "No se pudo copiar. Revisá los permisos del navegador.";
-                    status.style.color = "#dc2626";
-                }
-            };
-            button.addEventListener("click", button.__bimsCopyHandler);
+          const parentWin = window.parent;
+          if (parentWin.navigator.clipboard && parentWin.isSecureContext) {
+            await parentWin.navigator.clipboard.writeText(markdownText);
+          } else {
+            const parentDoc = parentWin.document;
+            const area = parentDoc.createElement("textarea");
+            area.value = markdownText;
+            area.setAttribute("readonly", "");
+            area.style.cssText = "position:fixed;top:0;left:-9999px;opacity:0;";
+            parentDoc.body.appendChild(area);
+            area.focus();
+            area.select();
+            const copied = parentDoc.execCommand("copy");
+            area.remove();
+            if (!copied) throw new Error("Clipboard no disponible");
+          }
+          status.textContent = "✓ Ticket copiado";
+          status.style.color = "#16a34a";
         } catch (error) {
-            // El control se mantiene aislado para no afectar el dashboard.
+          status.textContent = "No se pudo copiar. Revisá los permisos del navegador.";
+          status.style.color = "#dc2626";
         }
+      });
     })();
     </script>
     """
-    html = (html.replace("COPY_BUTTON_ID", boton_id)
-                .replace("COPY_LABEL", etiqueta)
-                .replace("COPY_TEXT_B64", texto_b64))
-    st.components.v1.html(html, height=1, scrolling=False)
-
+    html = html.replace("COPY_LABEL", html_lib.escape(str(etiqueta)))
+    html = html.replace("COPY_TEXT_B64", texto_b64)
+    st.components.v1.html(html, height=58, scrolling=False)
 
 @st.fragment
 def renderizar_generador_tickets():
