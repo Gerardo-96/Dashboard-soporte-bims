@@ -1876,11 +1876,11 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
             if (!wrapper) {
                 wrapper = doc.createElement("div");
                 wrapper.id = wrapperId;
-                wrapper.style.cssText = "display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0;padding:0;";
+                wrapper.style.cssText = "display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0;padding:0;width:100%;";
                 const button = doc.createElement("button");
                 button.id = buttonId;
                 button.type = "button";
-                button.style.cssText = "display:inline-flex;align-items:center;gap:8px;border:1px solid var(--secondary-button-border-color, rgba(128,128,128,.35));border-radius:.5rem;padding:.25rem .75rem;min-height:38px;background:var(--secondary-background-color, transparent);color:var(--text-color, inherit);font-size:14px;font-weight:400;cursor:pointer;";
+                button.style.cssText = "display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:38px;box-sizing:border-box;border:1px solid var(--secondary-button-border-color, rgba(128,128,128,.35));border-radius:.5rem;padding:.25rem .75rem;background:var(--secondary-background-color, transparent);color:var(--text-color, inherit);font-size:14px;font-weight:400;cursor:pointer;";
                 button.textContent = "📋 COPY_LABEL";
                 const status = doc.createElement("span");
                 status.id = buttonId + "-status";
@@ -1902,7 +1902,9 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
             const encoded = "COPY_TEXT_B64";
             const binary = win.atob(encoded);
             const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
-            const markdownText = new win.TextDecoder("utf-8").decode(bytes);
+            let markdownText = new win.TextDecoder("utf-8").decode(bytes);
+            // Eliminar escapes introducidos antes de signos de sintaxis Markdown.
+            markdownText = markdownText.replace(/\\([#*+\-_>!\[\]()])/g, "$1").replace(/\\`/g, "`");
             if (button.__bimsCopyHandler) {
                 button.removeEventListener("click", button.__bimsCopyHandler);
             }
