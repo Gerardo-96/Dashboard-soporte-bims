@@ -8,6 +8,7 @@ import io
 import requests
 import time as time_lib
 import threading
+import uuid
 from datetime import datetime, timedelta, time, date, timezone
 import numpy as np
 import pandas as pd
@@ -1855,7 +1856,7 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
     """Renderiza un botón de copiado directamente en el DOM de Streamlit, sin iframe."""
     texto_markdown = str(contenido or "")
     texto_markdown = re.split(
-        r"(?im)^#{1,6}\\s*(?:\\d+\\.\\s*)?informaci[oó]n pendiente(?:\\s*/\\s*|\\s+y\\s+)validaciones sugeridas\\b.*$",
+        r"(?im)^#{1,6}\s*(?:\d+\.\s*)?informaci[oó]n pendiente(?:\s*/\s*|\s+y\s+)validaciones sugeridas\b.*$",
         texto_markdown,
         maxsplit=1
     )[0].strip()
