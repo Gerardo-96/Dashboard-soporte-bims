@@ -1598,6 +1598,8 @@ REPORTE ORIGINAL:
     campos = ("titulo", "tipo_incidencia", "prioridad", "justificacion_prioridad", "ticket")
     if not all(str(resultado.get(campo, "")).strip() for campo in campos):
         raise RuntimeError("La respuesta de Gemini está incompleta. Intentá generar el ticket nuevamente.")
+    for campo in campos:
+        resultado[campo] = str(resultado[campo]).strip()
     prioridades = {"Baja", "Media", "Alta", "Crítica"}
     if resultado["prioridad"] not in prioridades:
         resultado["prioridad"] = "Media"
@@ -1698,8 +1700,8 @@ def renderizar_generador_tickets():
             st.success("Este ticket ya fue guardado en el historial.")
         elif st.button("Guardar ticket en historial", type="primary", key="btn_guardar_ticket"):
             try:
-                email = st.session_state.get("user_email", "").strip().lower()
-                nombre = st.session_state.get("user_name", "").strip()
+                email = str(st.session_state.get("user_email") or "").strip().lower()
+                nombre = str(st.session_state.get("user_name") or "").strip()
                 if not email:
                     raise RuntimeError("No se pudo identificar al usuario autenticado.")
                 cliente = obtener_cliente_supabase_tickets()
