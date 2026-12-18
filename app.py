@@ -1804,15 +1804,15 @@ def renderizar_generador_tickets():
         "Describí el caso y generá un ticket técnico estructurado. "
         "El resultado se registra automáticamente en el historial interno."
     )
-    col_descripcion_label, col_limpiar = st.columns([12, 1], vertical_alignment="center")
+    col_descripcion_label, col_limpiar = st.columns([5, 1.5], vertical_alignment="center")
     with col_descripcion_label:
         st.markdown("**Descripción del incidente o solicitud**")
     with col_limpiar:
         st.button(
-            "⌫",
+            "🗑️ Limpiar",
             key="btn_limpiar_descripcion_ticket",
-            help="Limpiar descripción",
-            type="tertiary",
+            help="Borrar todo el texto de la descripción",
+            type="secondary",
             use_container_width=True,
             on_click=lambda: st.session_state.__setitem__("ticket_descripcion_original", "")
         )
