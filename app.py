@@ -1484,11 +1484,18 @@ def _rol_de_clave_supabase(token):
         return ""
 
 
-@st.cache_resource
 def obtener_cliente_supabase_tickets():
-    """Cliente exclusivo del historial; requiere una clave de servidor."""
+    """Crea el cliente del historial leyendo los secretos actuales en cada llamada.
+
+    No se cachea: Streamlit puede conservar recursos creados antes de actualizar Secrets.
+    """
     url = _leer_secreto_config("SUPABASE_URL")
     clave_servicio = _leer_secreto_config("SUPABASE_SERVICE_ROLE_KEY")
+    if not clave_servicio:
+        clave_servicio = (
+            _leer_secreto_config("SUPABASE_SECRET_KEY")
+            or _leer_secreto_config("SUPABASE_SERVICE_KEY")
+        )
     if not clave_servicio and _rol_de_clave_supabase(SUPABASE_KEY) == "service_role":
         clave_servicio = SUPABASE_KEY
     if clave_servicio:
@@ -1774,8 +1781,14 @@ def consultar_historial_tickets(filtros, pagina, por_pagina=20):
 
 
 def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
-    """Muestra un botón que copia el Markdown completo sin desplegar el código."""
-    texto_b64 = base64.b64encode(str(contenido or "").encode("utf-8")).decode("ascii")
+    """Copia el ticket en Markdown, excluyendo información pendiente y validaciones sugeridas."""
+    texto_ticket = str(contenido or "")
+    texto_ticket = re.split(
+        r"(?im)^#{1,6}\\s*(?:\\d+\\.\\s*)?informaci[oó]n pendiente(?:\\s*/\\s*|\\s+y\\s+)validaciones sugeridas\\b.*$",
+        texto_ticket,
+        maxsplit=1
+    )[0].rstrip()
+    texto_b64 = base64.b64encode(texto_ticket.encode("utf-8")).decode("ascii")
     html = """
     <div style="display:flex;align-items:center;gap:10px;font-family:inherit;">
       <button id="copy-ticket-btn" type="button"
@@ -1822,7 +1835,7 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
 def renderizar_generador_tickets():
     st.markdown("### Generador de Tickets BIMS")
     st.caption(
-        "Describí el caso en lenguaje natural y Gemini generará un ticket técnico estructurado. "
+        "Describí el caso y generá un ticket técnico estructurado. "
         "El resultado se registra automáticamente en el historial interno."
     )
     with st.form("form_generar_ticket_bims", clear_on_submit=False):
@@ -1832,7 +1845,14 @@ def renderizar_generador_tickets():
             height=190,
             key="ticket_descripcion_original"
         )
-        generar = st.form_submit_button("Generar ticket con Gemini", type="primary", use_container_width=True)
+        generar = st.form_submit_button("Generar ticket", type="primary", use_container_width=True)
+
+    col_limpiar, _ = st.columns([1, 4])
+    col_limpiar.button(
+        "Limpiar texto",
+        key="btn_limpiar_descripcion_ticket",
+        on_click=lambda: st.session_state.__setitem__("ticket_descripcion_original", "")
+    )
 
     if generar:
         if len((descripcion or "").strip()) < 15:
@@ -1874,19 +1894,6 @@ def renderizar_generador_tickets():
         if justificacion:
             st.caption("Justificación de prioridad: " + justificacion)
         st.markdown(st.session_state["ticket_result_texto"])
-        if st.session_state.get("ticket_result_registrado"):
-            st.caption("Contenido guardado en el historial interno · Retención: 30 días.")
-        else:
-            detalle = st.session_state.get("ticket_result_error_registro", "")
-            st.warning("El ticket se generó, pero no se pudo guardar su contenido en el historial temporal. " +
-                       (("Detalle: " + detalle) if detalle else ""))
-        if st.session_state.get("ticket_result_estadisticas"):
-            st.caption("Estadística de uso registrada en el histórico permanente (sin descripción ni contenido del ticket).")
-        else:
-            detalle_uso = st.session_state.get("ticket_result_error_estadisticas", "")
-            st.warning("No se pudo registrar la estadística de uso. El ticket generado sigue disponible. " +
-                       (("Detalle: " + detalle_uso) if detalle_uso else ""))
-
     st.divider()
     st.markdown("#### Historial del generador")
     st.caption(
@@ -1945,8 +1952,7 @@ def renderizar_generador_tickets():
                         f"· {registro.get('prioridad', 'Sin prioridad')} · {registro.get('usuario_email', '')}"
                     )
                     with st.expander(etiqueta):
-                        st.caption("Tipo: " + str(registro.get("tipo_incidencia", "No especificado")) +
-                                   " · Modelo: " + str(registro.get("modelo_ia", "No informado")))
+                        st.caption("Tipo: " + str(registro.get("tipo_incidencia", "No especificado")))
                         st.markdown(registro.get("ticket_generado", ""))
                         _renderizar_boton_copiar_ticket(registro.get("ticket_generado", ""), "Copiar ticket")
                         st.markdown("**Descripción original**")
