@@ -9,6 +9,8 @@ import requests
 import time as time_lib
 import threading
 import uuid
+import markdown as markdown_lib
+import bleach
 from datetime import datetime, timedelta, time, date, timezone
 import numpy as np
 import pandas as pd
@@ -1853,7 +1855,7 @@ def _ticket_markdown_a_texto_plano(contenido):
 
 
 def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
-    """Renderiza un botón de copiado directamente en el DOM de Streamlit, sin iframe."""
+    """Copia el ticket como HTML enriquecido y Markdown como alternativa de texto."""
     texto_markdown = str(contenido or "")
     texto_markdown = re.split(
         r"(?im)^#{1,6}\s*(?:\d+\.\s*)?informaci[oó]n pendiente(?:\s*/\s*|\s+y\s+)validaciones sugeridas\b.*$",
@@ -1864,8 +1866,39 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
     if not texto_markdown:
         return
 
-    # El contenido se transporta codificado para que nunca pueda cerrar el script HTML.
+    # Renderizar Markdown a HTML para que el portapapeles conserve el formato visual.
+    html_ticket = markdown_lib.markdown(
+        texto_markdown,
+        extensions=["fenced_code", "tables", "sane_lists"]
+    )
+    etiquetas_permitidas = [
+        "a", "p", "br", "strong", "b", "em", "i", "del",
+        "h1", "h2", "h3", "h4", "h5", "h6",
+        "ul", "ol", "li", "blockquote", "pre", "code",
+        "table", "thead", "tbody", "tr", "th", "td", "hr"
+    ]
+    atributos_permitidos = {
+        "a": ["href", "title"],
+        "code": ["class"],
+        "pre": ["class"],
+        "th": ["align"],
+        "td": ["align"]
+    }
+    html_ticket = bleach.clean(
+        html_ticket,
+        tags=etiquetas_permitidas,
+        attributes=atributos_permitidos,
+        protocols=["http", "https", "mailto"],
+        strip=True
+    )
+    html_ticket = (
+        '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#222;">'
+        + html_ticket +
+        '</div>'
+    )
+
     texto_b64 = base64.b64encode(texto_markdown.encode("utf-8")).decode("ascii")
+    html_b64 = base64.b64encode(html_ticket.encode("utf-8")).decode("ascii")
     boton_id = "bims-copy-" + uuid.uuid4().hex
     estado_id = boton_id + "-status"
     html = """
@@ -1881,17 +1914,26 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
     (function() {
       const button = document.getElementById("BUTTON_ID");
       const status = document.getElementById("STATUS_ID");
-      const encoded = "COPY_TEXT_B64";
-      const binary = atob(encoded);
-      const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
-      const markdownText = new TextDecoder("utf-8").decode(bytes);
+      const decode = (value) => {
+        const binary = atob(value);
+        const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+        return new TextDecoder("utf-8").decode(bytes);
+      };
+      const markdownText = decode("COPY_TEXT_B64");
+      const htmlText = decode("COPY_HTML_B64");
 
       if (!button || button.dataset.copyReady === "1") return;
       button.dataset.copyReady = "1";
       button.addEventListener("click", async function() {
         status.textContent = "Copiando…";
         try {
-          if (navigator.clipboard && window.isSecureContext) {
+          if (navigator.clipboard && window.isSecureContext && window.ClipboardItem) {
+            const item = new ClipboardItem({
+              "text/html": new Blob([htmlText], {type: "text/html"}),
+              "text/plain": new Blob([markdownText], {type: "text/plain"})
+            });
+            await navigator.clipboard.write([item]);
+          } else if (navigator.clipboard && window.isSecureContext) {
             await navigator.clipboard.writeText(markdownText);
           } else {
             const area = document.createElement("textarea");
@@ -1905,7 +1947,7 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
             area.remove();
             if (!copied) throw new Error("Clipboard no disponible");
           }
-          status.textContent = "✓ Ticket copiado";
+          status.textContent = "✓ Ticket copiado con formato";
           status.style.color = "#16a34a";
         } catch (error) {
           status.textContent = "No se pudo copiar. Revisá los permisos del navegador.";
@@ -1919,7 +1961,8 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
     html = html.replace("STATUS_ID", estado_id)
     html = html.replace("BUTTON_LABEL", html_lib.escape(str(etiqueta)))
     html = html.replace("COPY_TEXT_B64", texto_b64)
-    # st.html se renderiza en el documento principal; no crea un iframe ocultable por el CSS global.
+    html = html.replace("COPY_HTML_B64", html_b64)
+    # st.html se renderiza en el documento principal; no crea un iframe.
     st.html(html, unsafe_allow_javascript=True)
 
 @st.fragment
