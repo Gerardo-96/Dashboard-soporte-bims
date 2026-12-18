@@ -1784,7 +1784,7 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
     """Copia el ticket en Markdown, excluyendo información pendiente y validaciones sugeridas."""
     texto_ticket = str(contenido or "")
     texto_ticket = re.split(
-        r"(?im)^#{1,6}\\s*(?:\\d+\\.\\s*)?informaci[oó]n pendiente(?:\\s*/\\s*|\\s+y\\s+)validaciones sugeridas\\b.*$",
+        r"(?im)^#{1,6}\s*(?:\d+\.\s*)?informaci[oó]n pendiente(?:\s*/\s*|\s+y\s+)validaciones sugeridas\b.*$",
         texto_ticket,
         maxsplit=1
     )[0].rstrip()
