@@ -1,6 +1,7 @@
 import os
 import re
 import json
+import base64
 import unicodedata
 import io
 import requests
@@ -1452,6 +1453,362 @@ def init_supabase() -> Client:
     return create_client(SUPABASE_URL, SUPABASE_KEY)
 
 supabase = init_supabase()
+
+
+# ==========================================
+# GENERADOR DE TICKETS BIMS (GEMINI + SUPABASE)
+# ==========================================
+TICKETS_MODELO_GEMINI = "gemini-3.5-flash-lite"
+
+
+def _leer_secreto_config(nombre):
+    try:
+        valor = st.secrets.get(nombre, "")
+    except Exception:
+        valor = ""
+    return str(valor or os.environ.get(nombre, "") or "").strip()
+
+
+def _rol_de_clave_supabase(token):
+    """Lee el claim role de claves JWT antiguas sin registrar ni mostrar la clave."""
+    try:
+        partes = str(token).split(".")
+        if len(partes) != 3:
+            return ""
+        payload = partes[1]
+        payload += "=" * (-len(payload) % 4)
+        datos = json.loads(base64.urlsafe_b64decode(payload.encode("ascii")))
+        return str(datos.get("role", "")).strip()
+    except Exception:
+        return ""
+
+
+@st.cache_resource
+def obtener_cliente_supabase_tickets():
+    """Cliente exclusivo del historial; requiere una clave de servidor."""
+    url = _leer_secreto_config("SUPABASE_URL")
+    clave_servicio = _leer_secreto_config("SUPABASE_SERVICE_ROLE_KEY")
+    if not clave_servicio and _rol_de_clave_supabase(SUPABASE_KEY) == "service_role":
+        clave_servicio = SUPABASE_KEY
+    if not url:
+        raise RuntimeError("Falta configurar SUPABASE_URL.")
+    if not clave_servicio:
+        raise RuntimeError(
+            "El historial requiere configurar SUPABASE_SERVICE_ROLE_KEY "
+            "en los secretos del servidor Streamlit. No se debe usar una clave anon/public."
+        )
+    return create_client(url, clave_servicio)
+
+
+def generar_ticket_con_gemini(descripcion):
+    """Convierte un reporte libre en un ticket estructurado sin inventar información."""
+    api_key = _leer_secreto_config("GEMINI_API_KEY")
+    if not api_key:
+        raise RuntimeError("Falta configurar GEMINI_API_KEY en los secretos de Streamlit.")
+
+    prompt = """
+Actuá como analista técnico senior de soporte y producto SaaS BIMS.
+Tu tarea es transformar el reporte libre del usuario en un ticket técnico claro,
+accionable y listo para que el equipo responsable lo revise.
+
+REGLAS OBLIGATORIAS:
+- Usá exclusivamente los datos del reporte. No inventes causas, diagnósticos,
+  nombres de clientes/tenants, ambientes, URLs, logs, resultados, fechas ni pasos.
+- Diferenciá hechos observados de hipótesis. Toda hipótesis debe quedar identificada
+  como "Hipótesis / pendiente de validar"; nunca la presentes como causa confirmada.
+- Conservá literalmente URLs, mensajes de error, códigos, identificadores y nombres
+  proporcionados. No corrijas ni completes una URL por intuición.
+- Identificá el alcance indicado: SaaS/tenant puntual, varios SaaS o alcance general.
+  No afirmes que afecta a todos si el reporte solo menciona algunos.
+- Proponé prioridad (Baja, Media, Alta o Crítica) y justificá brevemente según impacto,
+  alcance y criticidad descritos. No exageres el impacto.
+- Adaptá la estructura al tipo de caso. Omití o marcá como "No informado / pendiente"
+  lo que no se pueda completar; no fuerces secciones irrelevantes.
+- Incluí siempre una sección explícita "Evidencias", con cada evidencia y su resultado.
+  Si no se adjuntaron evidencias, indicá "No se adjuntaron evidencias".
+- Incluí pasos de reproducción solo si el reporte permite identificarlos.
+- Los criterios de aceptación deben ser verificables, numerados CA-01, CA-02, etc.,
+  y describir el resultado esperado sin introducir requisitos no solicitados.
+- Redactá en español profesional, preciso y sin frases redundantes.
+
+ESTRUCTURA SUGERIDA DEL CAMPO "ticket" (adaptala cuando corresponda):
+# [Título descriptivo]
+## 1. Información general
+- Tipo de incidencia:
+- Prioridad sugerida y justificación:
+- Alcance / SaaS afectados:
+- Módulo o componente:
+## 2. Descripción del problema
+Contexto, síntomas y comportamiento observado.
+## 3. Análisis preliminar
+Hechos confirmados y, separado, hipótesis pendientes de validar.
+## 4. Evidencias
+URLs, errores, capturas, logs, identificadores y resultados reportados.
+## 5. Pasos para reproducir
+Solo si están disponibles en el reporte.
+## 6. Comportamiento esperado
+## 7. Comportamiento actual
+## 8. Criterios de aceptación
+Criterios concretos y comprobables.
+
+DEVOLVÉ EXCLUSIVAMENTE un objeto JSON válido, sin Markdown ni bloques de código,
+con estas claves exactas:
+{
+  "titulo": "título breve y descriptivo",
+  "tipo_incidencia": "Bug, Incidente, Mejora, Solicitud o categoría más adecuada",
+  "prioridad": "Baja, Media, Alta o Crítica",
+  "justificacion_prioridad": "justificación breve",
+  "ticket": "contenido completo del ticket en Markdown"
+}
+
+REPORTE ORIGINAL:
+""" + descripcion
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{TICKETS_MODELO_GEMINI}:generateContent"
+    respuesta = requests.post(
+        url,
+        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+        json={
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "temperature": 0.2,
+                "maxOutputTokens": 3500,
+                "responseMimeType": "application/json"
+            }
+        },
+        timeout=60
+    )
+    if respuesta.status_code >= 400:
+        try:
+            detalle = respuesta.json().get("error", {}).get("message", "")
+        except Exception:
+            detalle = respuesta.text[:300]
+        raise RuntimeError(f"Gemini respondió HTTP {respuesta.status_code}. {detalle}")
+
+    datos = respuesta.json()
+    partes = datos.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+    contenido = "\n".join(str(p.get("text", "")) for p in partes if p.get("text")).strip()
+    if not contenido:
+        raise RuntimeError("Gemini no devolvió contenido. Intentá nuevamente con una descripción más concreta.")
+    try:
+        resultado = json.loads(contenido)
+    except Exception as exc:
+        raise RuntimeError("Gemini devolvió una respuesta que no se pudo interpretar como JSON. Intentá nuevamente.") from exc
+
+    campos = ("titulo", "tipo_incidencia", "prioridad", "justificacion_prioridad", "ticket")
+    if not all(str(resultado.get(campo, "")).strip() for campo in campos):
+        raise RuntimeError("La respuesta de Gemini está incompleta. Intentá generar el ticket nuevamente.")
+    prioridades = {"Baja", "Media", "Alta", "Crítica"}
+    if resultado["prioridad"] not in prioridades:
+        resultado["prioridad"] = "Media"
+
+    uso = datos.get("usageMetadata", {}) or {}
+    metadatos = {
+        "tokens_entrada": uso.get("promptTokenCount"),
+        "tokens_salida": uso.get("candidatesTokenCount")
+    }
+    return resultado, metadatos
+
+
+def consultar_historial_tickets(filtros, pagina, por_pagina=20):
+    cliente = obtener_cliente_supabase_tickets()
+    consulta = (
+        cliente.table("tickets_generados")
+        .select(
+            "id, usuario_email, usuario_nombre, fecha_creacion, descripcion_original, "
+            "titulo, prioridad, tipo_incidencia, ticket_generado, modelo_ia",
+            count="exact"
+        )
+        .order("fecha_creacion", desc=True)
+    )
+    if filtros.get("usuario_email"):
+        consulta = consulta.eq("usuario_email", filtros["usuario_email"])
+    if filtros.get("prioridad") and filtros["prioridad"] != "Todas":
+        consulta = consulta.eq("prioridad", filtros["prioridad"])
+    if filtros.get("desde"):
+        consulta = consulta.gte("fecha_creacion", datetime.combine(filtros["desde"], time.min).isoformat())
+    if filtros.get("hasta"):
+        dia_siguiente = filtros["hasta"] + timedelta(days=1)
+        consulta = consulta.lt("fecha_creacion", datetime.combine(dia_siguiente, time.min).isoformat())
+
+    inicio = pagina * por_pagina
+    respuesta = consulta.range(inicio, inicio + por_pagina - 1).execute()
+    return respuesta.data or [], int(respuesta.count or 0)
+
+
+def renderizar_generador_tickets():
+    st.markdown("### Generador de Tickets BIMS")
+    st.caption(
+        "Describí el caso en lenguaje natural. Gemini propondrá un ticket técnico estructurado; "
+        "podrás revisarlo y editarlo antes de guardarlo."
+    )
+
+    with st.form("form_generar_ticket_bims", clear_on_submit=False):
+        descripcion = st.text_area(
+            "Descripción del incidente o solicitud",
+            placeholder=(
+                "Ej.: SaaS afectados, módulo, qué sucede, qué debería suceder, "
+                "mensajes de error, URLs, pruebas realizadas y evidencias..."
+            ),
+            height=190,
+            key="ticket_descripcion_original"
+        )
+        generar = st.form_submit_button("Generar ticket con Gemini", type="primary", use_container_width=True)
+
+    if generar:
+        if len((descripcion or "").strip()) < 15:
+            st.warning("Describí el caso con un poco más de detalle para poder generar un ticket útil.")
+        else:
+            try:
+                with st.spinner("Analizando el reporte y estructurando el ticket..."):
+                    resultado, uso = generar_ticket_con_gemini(descripcion.strip())
+                st.session_state["ticket_editor_titulo"] = resultado["titulo"]
+                st.session_state["ticket_editor_tipo"] = resultado["tipo_incidencia"]
+                st.session_state["ticket_editor_prioridad"] = resultado["prioridad"]
+                st.session_state["ticket_editor_texto"] = resultado["ticket"]
+                st.session_state["ticket_editor_justificacion"] = resultado["justificacion_prioridad"]
+                st.session_state["ticket_editor_uso"] = uso
+                st.session_state["ticket_editor_descripcion"] = descripcion.strip()
+                st.session_state["ticket_editor_guardado"] = False
+                st.success("Ticket generado. Revisá y editá el contenido antes de guardarlo.")
+            except Exception as error:
+                st.error(f"No se pudo generar el ticket: {error}")
+
+    if "ticket_editor_texto" in st.session_state:
+        st.markdown("#### Revisar y editar")
+        st.text_input("Título", key="ticket_editor_titulo")
+        st.text_input("Tipo de incidencia", key="ticket_editor_tipo")
+        st.selectbox(
+            "Prioridad sugerida",
+            ["Baja", "Media", "Alta", "Crítica"],
+            key="ticket_editor_prioridad"
+        )
+        justificacion = st.session_state.get("ticket_editor_justificacion", "")
+        if justificacion:
+            st.caption(f"Justificación de prioridad: {justificacion}")
+        st.text_area(
+            "Contenido del ticket (editable)",
+            key="ticket_editor_texto",
+            height=420
+        )
+        st.caption("El bloque siguiente permite copiar el ticket con el botón de copiar.")
+        st.code(st.session_state.get("ticket_editor_texto", ""), language="markdown")
+
+        if st.session_state.get("ticket_editor_guardado"):
+            st.success("Este ticket ya fue guardado en el historial.")
+        elif st.button("Guardar ticket en historial", type="primary", key="btn_guardar_ticket"):
+            try:
+                email = st.session_state.get("user_email", "").strip().lower()
+                nombre = st.session_state.get("user_name", "").strip()
+                if not email:
+                    raise RuntimeError("No se pudo identificar al usuario autenticado.")
+                cliente = obtener_cliente_supabase_tickets()
+                uso = st.session_state.get("ticket_editor_uso", {}) or {}
+                registro = {
+                    "usuario_email": email,
+                    "usuario_nombre": nombre or None,
+                    "descripcion_original": st.session_state.get("ticket_editor_descripcion", ""),
+                    "titulo": st.session_state.get("ticket_editor_titulo", "").strip(),
+                    "prioridad": st.session_state.get("ticket_editor_prioridad", "Media"),
+                    "tipo_incidencia": st.session_state.get("ticket_editor_tipo", "").strip() or "No especificado",
+                    "ticket_generado": st.session_state.get("ticket_editor_texto", ""),
+                    "modelo_ia": TICKETS_MODELO_GEMINI,
+                    "tokens_entrada": uso.get("tokens_entrada"),
+                    "tokens_salida": uso.get("tokens_salida")
+                }
+                if not registro["titulo"] or not registro["ticket_generado"].strip():
+                    raise RuntimeError("El título y el contenido del ticket no pueden quedar vacíos.")
+                cliente.table("tickets_generados").insert(registro).execute()
+                st.session_state["ticket_editor_guardado"] = True
+                st.success("Ticket guardado correctamente.")
+            except Exception as error:
+                st.error(f"No se pudo guardar el ticket: {error}")
+
+    st.divider()
+    st.markdown("#### Historial de tickets")
+    st.caption("El historial no se carga automáticamente. Aplicá los filtros y seleccioná «Consultar historial».")
+
+    col_usuario, col_prioridad = st.columns([2, 1])
+    with col_usuario:
+        filtro_usuario = st.text_input(
+            "Correo del usuario (opcional, coincidencia exacta)",
+            placeholder="usuario@empresa.com",
+            key="tickets_filtro_usuario"
+        )
+    with col_prioridad:
+        filtro_prioridad = st.selectbox(
+            "Prioridad",
+            ["Todas", "Baja", "Media", "Alta", "Crítica"],
+            key="tickets_filtro_prioridad"
+        )
+
+    col_desde, col_hasta = st.columns(2)
+    with col_desde:
+        filtro_desde = st.date_input("Desde", value=date(2000, 1, 1), key="tickets_filtro_desde")
+    with col_hasta:
+        filtro_hasta = st.date_input("Hasta", value=date.today(), key="tickets_filtro_hasta")
+
+    if st.button("Consultar historial", key="btn_consultar_historial"):
+        if filtro_desde > filtro_hasta:
+            st.warning("La fecha inicial no puede ser posterior a la fecha final.")
+            st.session_state["tickets_hist_activo"] = False
+        else:
+            st.session_state["tickets_hist_filtros"] = {
+                "usuario_email": filtro_usuario.strip().lower(),
+                "prioridad": filtro_prioridad,
+                "desde": filtro_desde,
+                "hasta": filtro_hasta
+            }
+            st.session_state["tickets_hist_pagina"] = 0
+            st.session_state["tickets_hist_activo"] = True
+
+    if st.session_state.get("tickets_hist_activo"):
+        filtros = st.session_state.get("tickets_hist_filtros", {})
+        pagina = int(st.session_state.get("tickets_hist_pagina", 0))
+        try:
+            with st.spinner("Consultando historial..."):
+                registros, total = consultar_historial_tickets(filtros, pagina, 20)
+            total_paginas = max(1, (total + 19) // 20)
+            st.caption(f"{total} ticket(s) encontrados · Página {pagina + 1} de {total_paginas}")
+
+            if not registros:
+                st.info("No hay tickets que coincidan con los filtros seleccionados.")
+            else:
+                for registro in registros:
+                    fecha_registro = str(registro.get("fecha_creacion", ""))[:16].replace("T", " ")
+                    etiqueta = (
+                        f"{fecha_registro} · {registro.get('titulo', 'Sin título')} "
+                        f"· {registro.get('prioridad', 'Sin prioridad')} "
+                        f"· {registro.get('usuario_email', '')}"
+                    )
+                    with st.expander(etiqueta):
+                        st.caption(
+                            f"Tipo: {registro.get('tipo_incidencia', 'No especificado')} "
+                            f"· Modelo: {registro.get('modelo_ia', 'No informado')}"
+                        )
+                        st.text_area(
+                            "Ticket guardado",
+                            value=registro.get("ticket_generado", ""),
+                            height=280,
+                            key=f"ticket_hist_{registro.get('id')}"
+                        )
+                        st.code(registro.get("ticket_generado", ""), language="markdown")
+                        with st.expander("Ver descripción original"):
+                            st.write(registro.get("descripcion_original", ""))
+
+            col_prev, col_page, col_next = st.columns([1, 2, 1])
+            with col_prev:
+                if st.button("← Anterior", disabled=(pagina <= 0), key="tickets_hist_prev"):
+                    st.session_state["tickets_hist_pagina"] = max(0, pagina - 1)
+                    st.rerun()
+            with col_page:
+                st.caption(f"Mostrando {len(registros)} de {total} registros")
+            with col_next:
+                if st.button("Siguiente →", disabled=(pagina + 1 >= total_paginas), key="tickets_hist_next"):
+                    st.session_state["tickets_hist_pagina"] = pagina + 1
+                    st.rerun()
+        except Exception as error:
+            st.error(f"No se pudo consultar el historial: {error}")
 
 
 def registrar_evento_dashboard(level, event, message, details=None, category="dashboard"):
@@ -4693,6 +5050,7 @@ if puede_ver_wbr:
 if puede_ver_admin:
     titulos_tabs.append("Administración & Configuracion")
 
+titulos_tabs.append("Generador de Tickets")
 titulos_tabs.append("FAQ")
 
 # 3. Crear las pestañas principales dentro de un contenedor identificable.
@@ -4818,6 +5176,7 @@ tab_admin = None
 if puede_ver_admin:
     tab_admin = tabs_creadas[idx]; idx += 1
 
+tab_tickets = tabs_creadas[idx]; idx += 1
 tab_faq = tabs_creadas[idx]
 
 # ==========================================
@@ -9204,6 +9563,9 @@ def renderizar_panel_admin(df_base_motivos=None):
 if tab_admin is not None:
     with tab_admin:
         renderizar_panel_admin(df_all)
+
+with tab_tickets:
+    renderizar_generador_tickets()
 
 with tab_faq:
     st.markdown("### Preguntas Frecuentes & Criterios Operativos")
