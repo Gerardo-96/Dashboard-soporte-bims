@@ -1838,21 +1838,28 @@ def renderizar_generador_tickets():
         "Describí el caso y generá un ticket técnico estructurado. "
         "El resultado se registra automáticamente en el historial interno."
     )
+    col_descripcion_label, col_limpiar = st.columns([12, 1], vertical_alignment="center")
+    with col_descripcion_label:
+        st.markdown("**Descripción del incidente o solicitud**")
+    with col_limpiar:
+        st.button(
+            "⌫",
+            key="btn_limpiar_descripcion_ticket",
+            help="Limpiar descripción",
+            type="tertiary",
+            use_container_width=True,
+            on_click=lambda: st.session_state.__setitem__("ticket_descripcion_original", "")
+        )
+
     with st.form("form_generar_ticket_bims", clear_on_submit=False):
         descripcion = st.text_area(
             "Descripción del incidente o solicitud",
+            label_visibility="collapsed",
             placeholder="Indicá SaaS afectados, módulo, comportamiento, errores, URLs, pruebas y evidencias...",
             height=190,
             key="ticket_descripcion_original"
         )
         generar = st.form_submit_button("Generar ticket", type="primary", use_container_width=True)
-
-    col_limpiar, _ = st.columns([1, 4])
-    col_limpiar.button(
-        "Limpiar texto",
-        key="btn_limpiar_descripcion_ticket",
-        on_click=lambda: st.session_state.__setitem__("ticket_descripcion_original", "")
-    )
 
     if generar:
         if len((descripcion or "").strip()) < 15:
