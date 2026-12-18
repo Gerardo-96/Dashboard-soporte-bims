@@ -29,6 +29,8 @@ create index if not exists idx_tickets_generados_usuario_fecha
 create index if not exists idx_tickets_generados_prioridad_fecha
     on public.tickets_generados (prioridad, fecha_creacion desc);
 
+grant usage on schema public to service_role;
+
 alter table public.tickets_generados enable row level security;
 
 revoke all on table public.tickets_generados from public, anon, authenticated;
