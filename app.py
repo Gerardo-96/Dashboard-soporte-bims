@@ -1773,7 +1773,6 @@ def consultar_historial_tickets(filtros, pagina, por_pagina=20):
     return respuesta.data or [], int(respuesta.count or 0)
 
 
-@st.fragment
 def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
     """Muestra un botón que copia el Markdown completo sin desplegar el código."""
     texto_b64 = base64.b64encode(str(contenido or "").encode("utf-8")).decode("ascii")
@@ -1819,6 +1818,7 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
     st.components.v1.html(html, height=48, scrolling=False)
 
 
+@st.fragment
 def renderizar_generador_tickets():
     st.markdown("### Generador de Tickets BIMS")
     st.caption(
