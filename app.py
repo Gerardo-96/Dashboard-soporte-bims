@@ -1491,6 +1491,14 @@ def obtener_cliente_supabase_tickets():
     clave_servicio = _leer_secreto_config("SUPABASE_SERVICE_ROLE_KEY")
     if not clave_servicio and _rol_de_clave_supabase(SUPABASE_KEY) == "service_role":
         clave_servicio = SUPABASE_KEY
+    if clave_servicio:
+        rol_clave = _rol_de_clave_supabase(clave_servicio)
+        if rol_clave and rol_clave != "service_role":
+            raise RuntimeError(
+                "SUPABASE_SERVICE_ROLE_KEY no corresponde a una clave service_role "
+                "(se detectó el rol '" + rol_clave + "'). Configurá la clave service_role "
+                "del proyecto en Streamlit Secrets; no uses la clave anon/publishable."
+            )
     if not url:
         raise RuntimeError("Falta configurar SUPABASE_URL.")
     if not clave_servicio:
@@ -1716,6 +1724,7 @@ def consultar_historial_tickets(filtros, pagina, por_pagina=20):
     return respuesta.data or [], int(respuesta.count or 0)
 
 
+@st.fragment
 def renderizar_generador_tickets():
     st.markdown("### Generador de Tickets BIMS")
     st.caption(
@@ -1758,7 +1767,7 @@ def renderizar_generador_tickets():
                     st.session_state["ticket_result_registrado"] = True
                 except Exception as error_registro:
                     st.session_state["ticket_result_error_registro"] = str(error_registro)
-                st.rerun()
+                st.rerun(scope="fragment")
             except Exception as error:
                 st.error(f"No se pudo generar el ticket: {error}")
 
@@ -1855,13 +1864,13 @@ def renderizar_generador_tickets():
             with col_prev:
                 if st.button("← Anterior", disabled=(pagina <= 0), key="tickets_hist_prev"):
                     st.session_state["tickets_hist_pagina"] = max(0, pagina - 1)
-                    st.rerun()
+                    st.rerun(scope="fragment")
             with col_page:
                 st.caption(f"Mostrando {len(registros)} de {total} registros")
             with col_next:
                 if st.button("Siguiente →", disabled=(pagina + 1 >= total_paginas), key="tickets_hist_next"):
                     st.session_state["tickets_hist_pagina"] = pagina + 1
-                    st.rerun()
+                    st.rerun(scope="fragment")
         except Exception as error:
             st.error(f"No se pudo consultar el historial: {error}")
 
