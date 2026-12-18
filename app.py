@@ -1516,50 +1516,99 @@ def generar_ticket_con_gemini(descripcion):
         raise RuntimeError("Falta configurar GEMINI_API_KEY en los secretos de Streamlit.")
 
     prompt = """
-Actuá como analista técnico senior de soporte y producto SaaS BIMS.
-Tu tarea es transformar el reporte libre del usuario en un ticket técnico claro,
-accionable y listo para que el equipo responsable lo revise.
+Actuá como analista técnico senior de soporte, QA y producto SaaS BIMS.
+Tu objetivo es convertir el reporte original en un ticket de trabajo completo,
+técnicamente útil y accionable para desarrollo/QA. Priorizá la fidelidad y la
+profundidad del análisis por encima de la brevedad: no resumas ni descartes
+detalles técnicos que puedan ayudar a investigar o reproducir el problema.
 
-REGLAS OBLIGATORIAS:
-- Usá exclusivamente los datos del reporte. No inventes causas, diagnósticos,
-  nombres de clientes/tenants, ambientes, URLs, logs, resultados, fechas ni pasos.
-- Diferenciá hechos observados de hipótesis. Toda hipótesis debe quedar identificada
-  como "Hipótesis / pendiente de validar"; nunca la presentes como causa confirmada.
-- Conservá literalmente URLs, mensajes de error, códigos, identificadores y nombres
-  proporcionados. No corrijas ni completes una URL por intuición.
-- Identificá el alcance indicado: SaaS/tenant puntual, varios SaaS o alcance general.
-  No afirmes que afecta a todos si el reporte solo menciona algunos.
-- Proponé prioridad (Baja, Media, Alta o Crítica) y justificá brevemente según impacto,
-  alcance y criticidad descritos. No exageres el impacto.
-- Adaptá la estructura al tipo de caso. Omití o marcá como "No informado / pendiente"
-  lo que no se pueda completar; no fuerces secciones irrelevantes.
-- Incluí siempre una sección explícita "Evidencias", con cada evidencia y su resultado.
-  Si no se adjuntaron evidencias, indicá "No se adjuntaron evidencias".
-- Incluí pasos de reproducción solo si el reporte permite identificarlos.
-- Los criterios de aceptación deben ser verificables, numerados CA-01, CA-02, etc.,
-  y describir el resultado esperado sin introducir requisitos no solicitados.
-- Redactá en español profesional, preciso y sin frases redundantes.
-- Usá Markdown limpio: encabezados como "# Título" y "## Sección". Nunca envuelvas encabezados completos en negrita ni todo el ticket en negrita. Reservá **negrita** para énfasis puntual.
+REGLAS DE FIDELIDAD Y EVIDENCIA:
+- Usá exclusivamente la información del reporte. No inventes causas, diagnósticos,
+  clientes/tenants, ambientes, versiones, fechas, logs, respuestas HTTP, resultados,
+  pruebas, pasos ni comportamientos que no hayan sido indicados.
+- Conservá todos los datos concretos: nombres, identificadores, números, códigos,
+  parámetros de consulta, mensajes, rutas, endpoints, dominios y URLs completas.
+  No acortes URLs ni elimines parámetros. No normalices ni corrijas una URL por intuición.
+- Si una URL aparece en el reporte, incluila en el ticket como enlace Markdown y,
+  cuando corresponda, explicá qué representa según el contexto aportado.
+- Si se proporciona una URL de consola, endpoint, API, recurso o archivo, documentala
+  por separado de la URL de la pantalla donde se presenta el problema.
+- No confundas que una solicitud "intenta generarse" con que el servidor respondió,
+  ni deduzcas un error HTTP si no fue informado.
+- Separá estrictamente: hechos confirmados, observaciones reportadas e hipótesis
+  pendientes de validar. Etiquetá cada hipótesis y explicá qué falta comprobar.
+- No afirmes que un servicio externo es la causa solo porque aparece en una URL.
+  Describí la relación observada y proponé validaciones concretas sin concluir de más.
+- No transformes la ausencia de datos en una afirmación. Usá "No informado" o
+  "Pendiente de validar" solo donde aporte valor.
 
-ESTRUCTURA SUGERIDA DEL CAMPO "ticket" (adaptala cuando corresponda):
-# [Título descriptivo]
+ANÁLISIS Y COMPLETITUD:
+- Identificá tipo de incidencia, módulo/componente, alcance y SaaS afectados usando
+  únicamente el reporte. No supongas alcance global si se menciona un caso puntual.
+- Desarrollá el contexto y el flujo funcional afectado. Explicá qué acción realiza
+  el usuario, qué resultado obtiene y en qué punto aparece el síntoma, si está descrito.
+- En el análisis preliminar, relacioná los hechos y evidencias disponibles. Señalá
+  posibles áreas a revisar como hipótesis, nunca como diagnóstico confirmado.
+- Si existen datos técnicos (URLs, parámetros, IDs, códigos, trazas o mensajes),
+  incluilos completos y explica brevemente por qué son relevantes para investigar.
+- Los pasos de reproducción deben ser secuenciales, concretos y basados en el reporte.
+  No agregues pasos ficticios ni afirmes que fueron probados.
+- Diferenciá claramente comportamiento esperado y comportamiento actual.
+  Si el esperado no fue descrito, indicalo como pendiente en vez de inventarlo.
+- Los criterios de aceptación deben ser verificables, numerados CA-01, CA-02, etc.
+  Derivalos del resultado esperado descrito. No introduzcas funcionalidades nuevas.
+- Para cada evidencia, indicá qué se observó y qué permite confirmar; no le atribuyas
+  conclusiones que la evidencia no demuestra.
+- Ajustá la estructura al tipo de caso (Bug, Incidente, Mejora, Solicitud, consulta).
+  Mantené las secciones pertinentes y omití solo las que realmente no apliquen.
+- No reduzcas el ticket a una paráfrasis breve del reporte. Desarrollá la información
+  disponible con detalle, sin repetir frases ni agregar relleno.
+- Proponé prioridad Baja, Media, Alta o Crítica y justificá según impacto, alcance,
+  criticidad y disponibilidad de alternativas descritas. No exageres el impacto.
+
+FORMATO DEL TICKET:
+# [Título claro, específico y orientado al síntoma]
+
 ## 1. Información general
 - Tipo de incidencia:
 - Prioridad sugerida y justificación:
 - Alcance / SaaS afectados:
 - Módulo o componente:
+
 ## 2. Descripción del problema
-Contexto, síntomas y comportamiento observado.
+Explicá el contexto, la funcionalidad involucrada, la acción realizada y el síntoma
+observado. Conservá todos los detalles útiles del reporte original.
+
 ## 3. Análisis preliminar
-Hechos confirmados y, separado, hipótesis pendientes de validar.
+### Hechos y observaciones confirmadas
+### Hipótesis / pendiente de validar
+Incluí únicamente hipótesis razonables, claramente identificadas y acompañadas
+por la validación que permitiría confirmarlas o descartarlas.
+
 ## 4. Evidencias
-URLs, errores, capturas, logs, identificadores y resultados reportados.
+Enumerá las evidencias aportadas. Para cada una incluí URL/ruta/dato completo,
+descripción de lo observado y resultado conocido. Si no hay evidencias, indicalo.
+
 ## 5. Pasos para reproducir
-Solo si están disponibles en el reporte.
+Pasos numerados y reproducibles, únicamente cuando estén respaldados por el reporte.
+
 ## 6. Comportamiento esperado
 ## 7. Comportamiento actual
 ## 8. Criterios de aceptación
-Criterios concretos y comprobables.
+Criterios numerados CA-01, CA-02, etc., objetivos y comprobables.
+
+## 9. Información pendiente / validaciones sugeridas
+Incluí esta sección solo si existen datos importantes que el reporte no aporta y
+que serían necesarios para cerrar el diagnóstico. Formulá preguntas o verificaciones
+concretas; no conviertas suposiciones en requisitos.
+
+ESTILO:
+- Español profesional, técnico, claro y directo.
+- Markdown limpio, con encabezados y listas. No pongas todo en negrita.
+- Evitá redundancias, generalidades y conclusiones no demostradas.
+- La extensión debe ser proporcional a la complejidad y a la cantidad de evidencia.
+  En reportes con varias URLs, parámetros o datos técnicos, el ticket debe conservar
+  y desarrollar cada uno; no busques una respuesta artificialmente corta.
 
 DEVOLVÉ EXCLUSIVAMENTE un objeto JSON válido, sin Markdown ni bloques de código,
 con estas claves exactas:
@@ -1582,7 +1631,7 @@ REPORTE ORIGINAL:
             "contents": [{"parts": [{"text": prompt}]}],
             "generationConfig": {
                 "temperature": 0.2,
-                "maxOutputTokens": 3500,
+                "maxOutputTokens": 6000,
                 "responseMimeType": "application/json"
             }
         },
@@ -1725,6 +1774,51 @@ def consultar_historial_tickets(filtros, pagina, por_pagina=20):
 
 
 @st.fragment
+def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
+    """Muestra un botón que copia el Markdown completo sin desplegar el código."""
+    texto_b64 = base64.b64encode(str(contenido or "").encode("utf-8")).decode("ascii")
+    html = """
+    <div style="display:flex;align-items:center;gap:10px;font-family:inherit;">
+      <button id="copy-ticket-btn" type="button"
+        style="border:0;border-radius:8px;padding:9px 16px;background:#2563eb;color:white;
+               font-size:14px;font-weight:600;cursor:pointer;">
+        """ + etiqueta + """
+      </button>
+      <span id="copy-ticket-status" style="font-size:13px;color:#16a34a;"></span>
+    </div>
+    <script>
+      const encoded = '""" + texto_b64 + """';
+      const binary = atob(encoded);
+      const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+      const ticketText = new TextDecoder('utf-8').decode(bytes);
+      const button = document.getElementById('copy-ticket-btn');
+      const status = document.getElementById('copy-ticket-status');
+      button.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(ticketText);
+          } else {
+            const area = document.createElement('textarea');
+            area.value = ticketText;
+            area.style.position = 'fixed';
+            area.style.opacity = '0';
+            document.body.appendChild(area);
+            area.select();
+            const copied = document.execCommand('copy');
+            area.remove();
+            if (!copied) throw new Error('clipboard unavailable');
+          }
+          status.textContent = 'Ticket copiado';
+          button.textContent = 'Copiado';
+        } catch (error) {
+          status.textContent = 'No se pudo copiar automáticamente';
+        }
+      });
+    </script>
+    """
+    st.components.v1.html(html, height=48, scrolling=False)
+
+
 def renderizar_generador_tickets():
     st.markdown("### Generador de Tickets BIMS")
     st.caption(
@@ -1773,15 +1867,13 @@ def renderizar_generador_tickets():
 
     if st.session_state.get("ticket_result_texto"):
         st.markdown("#### Ticket generado")
+        _renderizar_boton_copiar_ticket(st.session_state["ticket_result_texto"])
         st.markdown("**Tipo:** " + st.session_state.get("ticket_result_tipo", "No especificado"))
         st.markdown("**Prioridad sugerida:** " + st.session_state.get("ticket_result_prioridad", "Media"))
         justificacion = st.session_state.get("ticket_result_justificacion", "")
         if justificacion:
             st.caption("Justificación de prioridad: " + justificacion)
         st.markdown(st.session_state["ticket_result_texto"])
-        with st.expander("Copiar contenido Markdown"):
-            st.caption("Copiá este contenido para pegarlo en la plataforma oficial de tickets.")
-            st.code(st.session_state["ticket_result_texto"], language="markdown")
         if st.session_state.get("ticket_result_registrado"):
             st.caption("Contenido guardado en el historial interno · Retención: 30 días.")
         else:
@@ -1856,8 +1948,7 @@ def renderizar_generador_tickets():
                         st.caption("Tipo: " + str(registro.get("tipo_incidencia", "No especificado")) +
                                    " · Modelo: " + str(registro.get("modelo_ia", "No informado")))
                         st.markdown(registro.get("ticket_generado", ""))
-                        with st.expander("Copiar contenido Markdown"):
-                            st.code(registro.get("ticket_generado", ""), language="markdown")
+                        _renderizar_boton_copiar_ticket(registro.get("ticket_generado", ""), "Copiar ticket")
                         st.markdown("**Descripción original**")
                         st.write(registro.get("descripcion_original", ""))
             col_prev, col_page, col_next = st.columns([1, 2, 1])
