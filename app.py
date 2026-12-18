@@ -1621,8 +1621,24 @@ def eliminar_tickets_antiguos():
     cliente.table("tickets_generados").delete().lt("fecha_creacion", corte).execute()
 
 
+def registrar_evento_uso_ticket(resultado, uso):
+    """Conserva métricas mínimas de cada generación, sin contenido del ticket."""
+    email = str(st.session_state.get("user_email") or "").strip().lower()
+    if not email:
+        raise RuntimeError("No se pudo identificar al usuario autenticado.")
+    registro = {
+        "usuario_email": email,
+        "prioridad": resultado.get("prioridad") or "Por definir",
+        "tipo_incidencia": resultado.get("tipo_incidencia") or "No especificado",
+        "modelo_ia": TICKETS_MODELO_GEMINI,
+        "tokens_entrada": uso.get("tokens_entrada"),
+        "tokens_salida": uso.get("tokens_salida")
+    }
+    obtener_cliente_supabase_tickets().table("tickets_uso_eventos").insert(registro).execute()
+
+
 def registrar_ticket_generado(descripcion, resultado, uso):
-    """Registra automáticamente el ticket en el historial interno."""
+    """Registra el contenido del ticket en el historial temporal de 30 días."""
     email = str(st.session_state.get("user_email") or "").strip().lower()
     nombre = str(st.session_state.get("user_name") or "").strip()
     if not email:
@@ -1642,6 +1658,36 @@ def registrar_ticket_generado(descripcion, resultado, uso):
         "tokens_salida": uso.get("tokens_salida")
     }
     cliente.table("tickets_generados").insert(registro).execute()
+
+
+def consultar_estadisticas_uso_tickets(desde, hasta, usuario_email=""):
+    """Consulta eventos mínimos de uso en páginas para conservar el histórico completo."""
+    cliente = obtener_cliente_supabase_tickets()
+    consulta_base = (
+        cliente.table("tickets_uso_eventos")
+        .select(
+            "fecha_generacion, usuario_email, prioridad, tipo_incidencia, "
+            "modelo_ia, tokens_entrada, tokens_salida"
+        )
+        .gte("fecha_generacion", datetime.combine(desde, time.min, tzinfo=timezone(timedelta(hours=-3))).isoformat())
+        .lt(
+            "fecha_generacion",
+            datetime.combine(hasta + timedelta(days=1), time.min, tzinfo=timezone(timedelta(hours=-3))).isoformat()
+        )
+    )
+    if usuario_email:
+        consulta_base = consulta_base.eq("usuario_email", usuario_email)
+    registros = []
+    inicio = 0
+    tamano = 1000
+    while True:
+        respuesta = consulta_base.order("fecha_generacion", desc=True).range(inicio, inicio + tamano - 1).execute()
+        lote = respuesta.data or []
+        registros.extend(lote)
+        if len(lote) < tamano:
+            break
+        inicio += tamano
+    return registros
 
 
 def consultar_historial_tickets(filtros, pagina, por_pagina=20):
@@ -1699,10 +1745,17 @@ def renderizar_generador_tickets():
                 st.session_state["ticket_result_justificacion"] = resultado["justificacion_prioridad"]
                 st.session_state["ticket_result_descripcion"] = descripcion.strip()
                 st.session_state["ticket_result_registrado"] = False
+                st.session_state["ticket_result_error_registro"] = ""
+                st.session_state["ticket_result_estadisticas"] = False
+                st.session_state["ticket_result_error_estadisticas"] = ""
+                try:
+                    registrar_evento_uso_ticket(resultado, uso)
+                    st.session_state["ticket_result_estadisticas"] = True
+                except Exception as error_estadisticas:
+                    st.session_state["ticket_result_error_estadisticas"] = str(error_estadisticas)
                 try:
                     registrar_ticket_generado(descripcion.strip(), resultado, uso)
                     st.session_state["ticket_result_registrado"] = True
-                    st.session_state["ticket_result_error_registro"] = ""
                 except Exception as error_registro:
                     st.session_state["ticket_result_error_registro"] = str(error_registro)
                 st.rerun()
@@ -1721,11 +1774,17 @@ def renderizar_generador_tickets():
             st.caption("Copiá este contenido para pegarlo en la plataforma oficial de tickets.")
             st.code(st.session_state["ticket_result_texto"], language="markdown")
         if st.session_state.get("ticket_result_registrado"):
-            st.caption("Registrado automáticamente en el historial interno · Retención: 30 días.")
+            st.caption("Contenido guardado en el historial interno · Retención: 30 días.")
         else:
             detalle = st.session_state.get("ticket_result_error_registro", "")
-            st.warning("El ticket se generó, pero no se pudo registrar en el historial interno. " +
+            st.warning("El ticket se generó, pero no se pudo guardar su contenido en el historial temporal. " +
                        (("Detalle: " + detalle) if detalle else ""))
+        if st.session_state.get("ticket_result_estadisticas"):
+            st.caption("Estadística de uso registrada en el histórico permanente (sin descripción ni contenido del ticket).")
+        else:
+            detalle_uso = st.session_state.get("ticket_result_error_estadisticas", "")
+            st.warning("No se pudo registrar la estadística de uso. El ticket generado sigue disponible. " +
+                       (("Detalle: " + detalle_uso) if detalle_uso else ""))
 
     st.divider()
     st.markdown("#### Historial del generador")
@@ -1805,6 +1864,82 @@ def renderizar_generador_tickets():
                     st.rerun()
         except Exception as error:
             st.error(f"No se pudo consultar el historial: {error}")
+
+
+    with st.expander("Estadísticas de uso · Histórico permanente", expanded=False):
+        st.caption(
+            "Este registro conserva únicamente fecha, usuario, prioridad, tipo de incidencia, "
+            "modelo y tokens. No guarda la descripción ni el contenido del ticket."
+        )
+        hoy_uso = datetime.now(timezone(timedelta(hours=-3))).date()
+        c_uso_desde, c_uso_hasta, c_uso_usuario = st.columns([1, 1, 1.4])
+        with c_uso_desde:
+            uso_desde = st.date_input(
+                "Desde", value=hoy_uso - timedelta(days=29), key="tickets_uso_desde"
+            )
+        with c_uso_hasta:
+            uso_hasta = st.date_input("Hasta", value=hoy_uso, key="tickets_uso_hasta")
+        with c_uso_usuario:
+            uso_usuario = st.text_input(
+                "Usuario (opcional)", placeholder="usuario@empresa.com",
+                key="tickets_uso_usuario"
+            )
+        if st.button("Consultar estadísticas", key="btn_consultar_tickets_uso"):
+            if uso_desde > uso_hasta:
+                st.warning("La fecha inicial no puede ser posterior a la fecha final.")
+                st.session_state["tickets_uso_consulta_activa"] = False
+            else:
+                try:
+                    with st.spinner("Consultando estadísticas históricas..."):
+                        eventos_uso = consultar_estadisticas_uso_tickets(
+                            uso_desde, uso_hasta, uso_usuario.strip().lower()
+                        )
+                    st.session_state["tickets_uso_registros"] = eventos_uso
+                    st.session_state["tickets_uso_consulta_activa"] = True
+                    st.session_state["tickets_uso_error"] = ""
+                except Exception as error_uso:
+                    st.session_state["tickets_uso_consulta_activa"] = False
+                    st.session_state["tickets_uso_error"] = str(error_uso)
+        if st.session_state.get("tickets_uso_error"):
+            st.error("No se pudieron consultar las estadísticas: " + st.session_state["tickets_uso_error"])
+        if st.session_state.get("tickets_uso_consulta_activa"):
+            df_uso = pd.DataFrame(st.session_state.get("tickets_uso_registros", []))
+            if df_uso.empty:
+                st.info("No hay generaciones registradas para el período y usuario seleccionados.")
+            else:
+                df_uso["tokens_entrada"] = pd.to_numeric(df_uso["tokens_entrada"], errors="coerce").fillna(0)
+                df_uso["tokens_salida"] = pd.to_numeric(df_uso["tokens_salida"], errors="coerce").fillna(0)
+                total_generaciones = len(df_uso)
+                total_entrada = int(df_uso["tokens_entrada"].sum())
+                total_salida = int(df_uso["tokens_salida"].sum())
+                m_uso_1, m_uso_2, m_uso_3 = st.columns(3)
+                m_uso_1.metric("Tickets generados", f"{total_generaciones:,}".replace(",", "."))
+                m_uso_2.metric("Tokens de entrada", f"{total_entrada:,}".replace(",", "."))
+                m_uso_3.metric("Tokens de salida", f"{total_salida:,}".replace(",", "."))
+                st.markdown("**Uso por usuario**")
+                por_usuario = (
+                    df_uso.groupby("usuario_email", dropna=False)
+                    .agg(Generaciones=("usuario_email", "size"),
+                         Tokens_entrada=("tokens_entrada", "sum"),
+                         Tokens_salida=("tokens_salida", "sum"))
+                    .reset_index()
+                    .sort_values("Generaciones", ascending=False)
+                )
+                st.dataframe(por_usuario, hide_index=True, use_container_width=True)
+                st.markdown("**Distribución por tipo de incidencia**")
+                por_tipo = (
+                    df_uso.groupby("tipo_incidencia", dropna=False)
+                    .size().reset_index(name="Generaciones")
+                    .sort_values("Generaciones", ascending=False)
+                )
+                st.dataframe(por_tipo, hide_index=True, use_container_width=True)
+                st.markdown("**Distribución por prioridad**")
+                por_prioridad = (
+                    df_uso.groupby("prioridad", dropna=False)
+                    .size().reset_index(name="Generaciones")
+                    .sort_values("Generaciones", ascending=False)
+                )
+                st.dataframe(por_prioridad, hide_index=True, use_container_width=True)
 
 
 def registrar_evento_dashboard(level, event, message, details=None, category="dashboard"):
