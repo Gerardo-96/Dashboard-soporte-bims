@@ -1947,7 +1947,7 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
             area.remove();
             if (!copied) throw new Error("Clipboard no disponible");
           }
-          status.textContent = "✓ Ticket copiado con formato";
+          status.textContent = "✓ Ticket copiado";
           status.style.color = "#16a34a";
         } catch (error) {
           status.textContent = "No se pudo copiar. Revisá los permisos del navegador.";
@@ -1967,10 +1967,9 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
 
 @st.fragment
 def renderizar_generador_tickets():
-    st.markdown("### Generador de Tickets BIMS")
+    st.markdown("### Generador de Tickets para BIMS")
     st.caption(
-        "Describí el caso y generá un ticket técnico estructurado. "
-        "El resultado se registra automáticamente en el historial interno."
+        "Describí el caso aportando la mayor cantidad de detalle posible y generá un ticket técnico estructurado."
     )
     col_descripcion_label, col_limpiar = st.columns([5, 1.5], vertical_alignment="center")
     with col_descripcion_label:
