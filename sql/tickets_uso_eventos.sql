@@ -57,6 +57,8 @@ select
 from public.tickets_generados
 on conflict (ticket_origen_id) do nothing;
 
+grant usage on schema public to service_role;
+
 alter table public.tickets_uso_eventos enable row level security;
 
 revoke all on table public.tickets_uso_eventos from public, anon, authenticated;
