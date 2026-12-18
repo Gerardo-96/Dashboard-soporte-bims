@@ -1749,9 +1749,9 @@ def renderizar_generador_tickets():
     fecha_inicio = fecha_hoy - timedelta(days=TICKETS_RETENCION_DIAS - 1)
     col_desde, col_hasta = st.columns(2)
     with col_desde:
-        filtro_desde = st.date_input("Desde", value=fecha_inicio, min_value=fecha_inicio, max_value=fecha_hoy, key="tickets_filtro_desde")
+        filtro_desde = st.date_input("Desde", value=fecha_inicio, key="tickets_filtro_desde")
     with col_hasta:
-        filtro_hasta = st.date_input("Hasta", value=fecha_hoy, min_value=fecha_inicio, max_value=fecha_hoy, key="tickets_filtro_hasta")
+        filtro_hasta = st.date_input("Hasta", value=fecha_hoy, key="tickets_filtro_hasta")
 
     if st.button("Consultar historial", key="btn_consultar_historial"):
         if filtro_desde > filtro_hasta:
