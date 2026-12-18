@@ -1626,10 +1626,10 @@ def consultar_historial_tickets(filtros, pagina, por_pagina=20):
     if filtros.get("prioridad") and filtros["prioridad"] != "Todas":
         consulta = consulta.eq("prioridad", filtros["prioridad"])
     if filtros.get("desde"):
-        consulta = consulta.gte("fecha_creacion", datetime.combine(filtros["desde"], time.min).isoformat())
+        consulta = consulta.gte("fecha_creacion", datetime.combine(filtros["desde"], time.min, tzinfo=timezone(timedelta(hours=-3))).isoformat())
     if filtros.get("hasta"):
         dia_siguiente = filtros["hasta"] + timedelta(days=1)
-        consulta = consulta.lt("fecha_creacion", datetime.combine(dia_siguiente, time.min).isoformat())
+        consulta = consulta.lt("fecha_creacion", datetime.combine(dia_siguiente, time.min, tzinfo=timezone(timedelta(hours=-3))).isoformat())
 
     inicio = pagina * por_pagina
     respuesta = consulta.range(inicio, inicio + por_pagina - 1).execute()
@@ -1746,7 +1746,7 @@ def renderizar_generador_tickets():
     with col_desde:
         filtro_desde = st.date_input("Desde", value=date(2000, 1, 1), key="tickets_filtro_desde")
     with col_hasta:
-        filtro_hasta = st.date_input("Hasta", value=date.today(), key="tickets_filtro_hasta")
+        filtro_hasta = st.date_input("Hasta", value=datetime.now(timezone(timedelta(hours=-3))).date(), key="tickets_filtro_hasta")
 
     if st.button("Consultar historial", key="btn_consultar_historial"):
         if filtro_desde > filtro_hasta:
@@ -1793,8 +1793,8 @@ def renderizar_generador_tickets():
                             key=f"ticket_hist_{registro.get('id')}"
                         )
                         st.code(registro.get("ticket_generado", ""), language="markdown")
-                        with st.expander("Ver descripción original"):
-                            st.write(registro.get("descripcion_original", ""))
+                        st.markdown("**Descripción original**")
+                        st.write(registro.get("descripcion_original", ""))
 
             col_prev, col_page, col_next = st.columns([1, 2, 1])
             with col_prev:
