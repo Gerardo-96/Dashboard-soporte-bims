@@ -1851,60 +1851,90 @@ def _ticket_markdown_a_texto_plano(contenido):
 
 
 def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
-    """Muestra un solo botón y copia el ticket como texto plano."""
+    """Inserta un botón visible en el documento principal y copia texto plano."""
     texto_plano = _ticket_markdown_a_texto_plano(contenido)
     if not texto_plano:
         return
     texto_b64 = base64.b64encode(texto_plano.encode("utf-8")).decode("ascii")
     boton_id = "bims-copy-ticket-" + str(abs(hash(texto_b64)))
     html = """
-    <div style="display:flex;align-items:center;margin:4px 0 12px 0;">
-      <button id="COPY_BUTTON_ID" type="button"
-        style="display:inline-flex;align-items:center;gap:8px;border:1px solid #3b82f6;
-               border-radius:8px;padding:9px 15px;background:#2563eb;color:#fff;
-               font-size:14px;font-weight:600;cursor:pointer;">
-        <span aria-hidden="true">📋</span> COPY_LABEL
-      </button>
-      <span id="COPY_BUTTON_ID-status"
-        style="margin-left:10px;font-size:13px;color:#16a34a;"></span>
-    </div>
     <script>
-    (() => {
-      const button = document.getElementById('COPY_BUTTON_ID');
-      const status = document.getElementById('COPY_BUTTON_ID-status');
-      if (!button || button.dataset.bound === '1') return;
-      button.dataset.bound = '1';
-      const encoded = 'COPY_TEXT_B64';
-      const binary = atob(encoded);
-      const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
-      const plainText = new TextDecoder('utf-8').decode(bytes);
-      button.addEventListener('click', async () => {
+    (function() {
         try {
-          if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(plainText);
-          } else {
-            const area = document.createElement('textarea');
-            area.value = plainText;
-            area.style.position = 'fixed';
-            area.style.left = '-9999px';
-            document.body.appendChild(area);
-            area.select();
-            const copied = document.execCommand('copy');
-            area.remove();
-            if (!copied) throw new Error('clipboard unavailable');
-          }
-          status.textContent = 'Copiado';
+            const doc = window.parent.document;
+            const win = window.parent;
+            const buttonId = "COPY_BUTTON_ID";
+            const wrapperId = buttonId + "-wrapper";
+            let wrapper = doc.getElementById(wrapperId);
+            if (!wrapper) {
+                wrapper = doc.createElement("div");
+                wrapper.id = wrapperId;
+                wrapper.style.cssText = "display:flex;align-items:center;gap:12px;margin:4px 0 12px 0;";
+                const button = doc.createElement("button");
+                button.id = buttonId;
+                button.type = "button";
+                button.style.cssText = "display:inline-flex;align-items:center;gap:8px;border:1px solid #3b82f6;border-radius:8px;padding:9px 15px;background:#2563eb;color:#fff;font-size:14px;font-weight:600;cursor:pointer;";
+                button.textContent = "📋 COPY_LABEL";
+                const status = doc.createElement("span");
+                status.id = buttonId + "-status";
+                status.setAttribute("role", "status");
+                status.setAttribute("aria-live", "polite");
+                status.style.cssText = "font-size:13px;color:#16a34a;";
+                wrapper.appendChild(button);
+                wrapper.appendChild(status);
+            }
+            const frame = window.frameElement;
+            const elementContainer = frame && frame.parentElement ? frame.parentElement.parentElement : null;
+            if (elementContainer && elementContainer.parentElement && wrapper.parentElement !== elementContainer.parentElement) {
+                elementContainer.parentElement.insertBefore(wrapper, elementContainer);
+            } else if (!wrapper.parentElement) {
+                doc.body.appendChild(wrapper);
+            }
+            const button = doc.getElementById(buttonId);
+            const status = doc.getElementById(buttonId + "-status");
+            const encoded = "COPY_TEXT_B64";
+            const binary = win.atob(encoded);
+            const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+            const plainText = new win.TextDecoder("utf-8").decode(bytes);
+            if (button.__bimsCopyHandler) {
+                button.removeEventListener("click", button.__bimsCopyHandler);
+            }
+            button.__bimsCopyHandler = async function() {
+                status.textContent = "Copiando…";
+                status.style.color = "#64748b";
+                try {
+                    if (win.navigator.clipboard && win.isSecureContext) {
+                        await win.navigator.clipboard.writeText(plainText);
+                    } else {
+                        const area = doc.createElement("textarea");
+                        area.value = plainText;
+                        area.setAttribute("readonly", "");
+                        area.style.cssText = "position:fixed;top:0;left:-9999px;opacity:0;";
+                        doc.body.appendChild(area);
+                        area.focus();
+                        area.select();
+                        const copied = doc.execCommand("copy");
+                        area.remove();
+                        if (!copied) throw new Error("El navegador bloqueó el acceso al portapapeles.");
+                    }
+                    status.textContent = "✓ Ticket copiado";
+                    status.style.color = "#16a34a";
+                } catch (error) {
+                    status.textContent = "No se pudo copiar. Revisá los permisos del navegador.";
+                    status.style.color = "#dc2626";
+                }
+            };
+            button.addEventListener("click", button.__bimsCopyHandler);
         } catch (error) {
-          status.textContent = 'No se pudo copiar';
+            // El control se mantiene aislado para no afectar el dashboard.
         }
-      });
     })();
     </script>
     """
     html = (html.replace("COPY_BUTTON_ID", boton_id)
                 .replace("COPY_LABEL", etiqueta)
                 .replace("COPY_TEXT_B64", texto_b64))
-    st.html(html)
+    st.iframe(html, height=1, scrolling=False)
 
 
 @st.fragment
