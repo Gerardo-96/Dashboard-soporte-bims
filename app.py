@@ -1459,6 +1459,7 @@ supabase = init_supabase()
 # GENERADOR DE TICKETS BIMS (GEMINI + SUPABASE)
 # ==========================================
 TICKETS_MODELO_GEMINI = "gemini-3.5-flash-lite"
+TICKETS_RETENCION_DIAS = 30
 
 
 def _leer_secreto_config(nombre):
@@ -1530,6 +1531,7 @@ REGLAS OBLIGATORIAS:
 - Los criterios de aceptación deben ser verificables, numerados CA-01, CA-02, etc.,
   y describir el resultado esperado sin introducir requisitos no solicitados.
 - Redactá en español profesional, preciso y sin frases redundantes.
+- Usá Markdown limpio: encabezados como "# Título" y "## Sección". Nunca envuelvas encabezados completos en negrita ni todo el ticket en negrita. Reservá **negrita** para énfasis puntual.
 
 ESTRUCTURA SUGERIDA DEL CAMPO "ticket" (adaptala cuando corresponda):
 # [Título descriptivo]
@@ -1612,8 +1614,39 @@ REPORTE ORIGINAL:
     return resultado, metadatos
 
 
+def eliminar_tickets_antiguos():
+    """Elimina registros del historial interno con más de 30 días."""
+    cliente = obtener_cliente_supabase_tickets()
+    corte = (datetime.now(timezone.utc) - timedelta(days=TICKETS_RETENCION_DIAS)).isoformat()
+    cliente.table("tickets_generados").delete().lt("fecha_creacion", corte).execute()
+
+
+def registrar_ticket_generado(descripcion, resultado, uso):
+    """Registra automáticamente el ticket en el historial interno."""
+    email = str(st.session_state.get("user_email") or "").strip().lower()
+    nombre = str(st.session_state.get("user_name") or "").strip()
+    if not email:
+        raise RuntimeError("No se pudo identificar al usuario autenticado.")
+    cliente = obtener_cliente_supabase_tickets()
+    eliminar_tickets_antiguos()
+    registro = {
+        "usuario_email": email,
+        "usuario_nombre": nombre or None,
+        "descripcion_original": descripcion,
+        "titulo": resultado["titulo"],
+        "prioridad": resultado["prioridad"],
+        "tipo_incidencia": resultado["tipo_incidencia"],
+        "ticket_generado": resultado["ticket"],
+        "modelo_ia": TICKETS_MODELO_GEMINI,
+        "tokens_entrada": uso.get("tokens_entrada"),
+        "tokens_salida": uso.get("tokens_salida")
+    }
+    cliente.table("tickets_generados").insert(registro).execute()
+
+
 def consultar_historial_tickets(filtros, pagina, por_pagina=20):
     cliente = obtener_cliente_supabase_tickets()
+    eliminar_tickets_antiguos()
     consulta = (
         cliente.table("tickets_generados")
         .select(
@@ -1632,7 +1665,6 @@ def consultar_historial_tickets(filtros, pagina, por_pagina=20):
     if filtros.get("hasta"):
         dia_siguiente = filtros["hasta"] + timedelta(days=1)
         consulta = consulta.lt("fecha_creacion", datetime.combine(dia_siguiente, time.min, tzinfo=timezone(timedelta(hours=-3))).isoformat())
-
     inicio = pagina * por_pagina
     respuesta = consulta.range(inicio, inicio + por_pagina - 1).execute()
     return respuesta.data or [], int(respuesta.count or 0)
@@ -1641,17 +1673,13 @@ def consultar_historial_tickets(filtros, pagina, por_pagina=20):
 def renderizar_generador_tickets():
     st.markdown("### Generador de Tickets BIMS")
     st.caption(
-        "Describí el caso en lenguaje natural. Gemini propondrá un ticket técnico estructurado; "
-        "podrás revisarlo y editarlo antes de guardarlo."
+        "Describí el caso en lenguaje natural y Gemini generará un ticket técnico estructurado. "
+        "El resultado se registra automáticamente en el historial interno."
     )
-
     with st.form("form_generar_ticket_bims", clear_on_submit=False):
         descripcion = st.text_area(
             "Descripción del incidente o solicitud",
-            placeholder=(
-                "Ej.: SaaS afectados, módulo, qué sucede, qué debería suceder, "
-                "mensajes de error, URLs, pruebas realizadas y evidencias..."
-            ),
+            placeholder="Indicá SaaS afectados, módulo, comportamiento, errores, URLs, pruebas y evidencias...",
             height=190,
             key="ticket_descripcion_original"
         )
@@ -1659,77 +1687,52 @@ def renderizar_generador_tickets():
 
     if generar:
         if len((descripcion or "").strip()) < 15:
-            st.warning("Describí el caso con un poco más de detalle para poder generar un ticket útil.")
+            st.warning("Describí el caso con un poco más de detalle para generar un ticket útil.")
         else:
             try:
                 with st.spinner("Analizando el reporte y estructurando el ticket..."):
                     resultado, uso = generar_ticket_con_gemini(descripcion.strip())
-                st.session_state["ticket_editor_titulo"] = resultado["titulo"]
-                st.session_state["ticket_editor_tipo"] = resultado["tipo_incidencia"]
-                st.session_state["ticket_editor_prioridad"] = resultado["prioridad"]
-                st.session_state["ticket_editor_texto"] = resultado["ticket"]
-                st.session_state["ticket_editor_justificacion"] = resultado["justificacion_prioridad"]
-                st.session_state["ticket_editor_uso"] = uso
-                st.session_state["ticket_editor_descripcion"] = descripcion.strip()
-                st.session_state["ticket_editor_guardado"] = False
-                st.success("Ticket generado. Revisá y editá el contenido antes de guardarlo.")
+                st.session_state["ticket_result_titulo"] = resultado["titulo"]
+                st.session_state["ticket_result_tipo"] = resultado["tipo_incidencia"]
+                st.session_state["ticket_result_prioridad"] = resultado["prioridad"]
+                st.session_state["ticket_result_texto"] = resultado["ticket"]
+                st.session_state["ticket_result_justificacion"] = resultado["justificacion_prioridad"]
+                st.session_state["ticket_result_descripcion"] = descripcion.strip()
+                st.session_state["ticket_result_registrado"] = False
+                try:
+                    registrar_ticket_generado(descripcion.strip(), resultado, uso)
+                    st.session_state["ticket_result_registrado"] = True
+                    st.session_state["ticket_result_error_registro"] = ""
+                except Exception as error_registro:
+                    st.session_state["ticket_result_error_registro"] = str(error_registro)
+                st.rerun()
             except Exception as error:
                 st.error(f"No se pudo generar el ticket: {error}")
 
-    if "ticket_editor_texto" in st.session_state:
-        st.markdown("#### Revisar y editar")
-        st.text_input("Título", key="ticket_editor_titulo")
-        st.text_input("Tipo de incidencia", key="ticket_editor_tipo")
-        st.selectbox(
-            "Prioridad sugerida",
-            ["Baja", "Media", "Alta", "Crítica"],
-            key="ticket_editor_prioridad"
-        )
-        justificacion = st.session_state.get("ticket_editor_justificacion", "")
+    if st.session_state.get("ticket_result_texto"):
+        st.markdown("#### Ticket generado")
+        st.markdown("**Tipo:** " + st.session_state.get("ticket_result_tipo", "No especificado"))
+        st.markdown("**Prioridad sugerida:** " + st.session_state.get("ticket_result_prioridad", "Media"))
+        justificacion = st.session_state.get("ticket_result_justificacion", "")
         if justificacion:
-            st.caption(f"Justificación de prioridad: {justificacion}")
-        st.text_area(
-            "Contenido del ticket (editable)",
-            key="ticket_editor_texto",
-            height=420
-        )
-        st.caption("El bloque siguiente permite copiar el ticket con el botón de copiar.")
-        st.code(st.session_state.get("ticket_editor_texto", ""), language="markdown")
-
-        if st.session_state.get("ticket_editor_guardado"):
-            st.success("Este ticket ya fue guardado en el historial.")
-        elif st.button("Guardar ticket en historial", type="primary", key="btn_guardar_ticket"):
-            try:
-                email = str(st.session_state.get("user_email") or "").strip().lower()
-                nombre = str(st.session_state.get("user_name") or "").strip()
-                if not email:
-                    raise RuntimeError("No se pudo identificar al usuario autenticado.")
-                cliente = obtener_cliente_supabase_tickets()
-                uso = st.session_state.get("ticket_editor_uso", {}) or {}
-                registro = {
-                    "usuario_email": email,
-                    "usuario_nombre": nombre or None,
-                    "descripcion_original": st.session_state.get("ticket_editor_descripcion", ""),
-                    "titulo": st.session_state.get("ticket_editor_titulo", "").strip(),
-                    "prioridad": st.session_state.get("ticket_editor_prioridad", "Media"),
-                    "tipo_incidencia": st.session_state.get("ticket_editor_tipo", "").strip() or "No especificado",
-                    "ticket_generado": st.session_state.get("ticket_editor_texto", ""),
-                    "modelo_ia": TICKETS_MODELO_GEMINI,
-                    "tokens_entrada": uso.get("tokens_entrada"),
-                    "tokens_salida": uso.get("tokens_salida")
-                }
-                if not registro["titulo"] or not registro["ticket_generado"].strip():
-                    raise RuntimeError("El título y el contenido del ticket no pueden quedar vacíos.")
-                cliente.table("tickets_generados").insert(registro).execute()
-                st.session_state["ticket_editor_guardado"] = True
-                st.success("Ticket guardado correctamente.")
-            except Exception as error:
-                st.error(f"No se pudo guardar el ticket: {error}")
+            st.caption("Justificación de prioridad: " + justificacion)
+        st.markdown(st.session_state["ticket_result_texto"])
+        with st.expander("Copiar contenido Markdown"):
+            st.caption("Copiá este contenido para pegarlo en la plataforma oficial de tickets.")
+            st.code(st.session_state["ticket_result_texto"], language="markdown")
+        if st.session_state.get("ticket_result_registrado"):
+            st.caption("Registrado automáticamente en el historial interno · Retención: 30 días.")
+        else:
+            detalle = st.session_state.get("ticket_result_error_registro", "")
+            st.warning("El ticket se generó, pero no se pudo registrar en el historial interno. " +
+                       (("Detalle: " + detalle) if detalle else ""))
 
     st.divider()
-    st.markdown("#### Historial de tickets")
-    st.caption("El historial no se carga automáticamente. Aplicá los filtros y seleccioná «Consultar historial».")
-
+    st.markdown("#### Historial del generador")
+    st.caption(
+        "Historial interno del dashboard; no crea ni publica tickets en la plataforma oficial. "
+        "Se conservan únicamente los últimos 30 días. No se carga automáticamente."
+    )
     col_usuario, col_prioridad = st.columns([2, 1])
     with col_usuario:
         filtro_usuario = st.text_input(
@@ -1739,16 +1742,16 @@ def renderizar_generador_tickets():
         )
     with col_prioridad:
         filtro_prioridad = st.selectbox(
-            "Prioridad",
-            ["Todas", "Baja", "Media", "Alta", "Crítica"],
+            "Prioridad", ["Todas", "Baja", "Media", "Alta", "Crítica"],
             key="tickets_filtro_prioridad"
         )
-
+    fecha_hoy = datetime.now(timezone(timedelta(hours=-3))).date()
+    fecha_inicio = fecha_hoy - timedelta(days=TICKETS_RETENCION_DIAS - 1)
     col_desde, col_hasta = st.columns(2)
     with col_desde:
-        filtro_desde = st.date_input("Desde", value=date(2000, 1, 1), key="tickets_filtro_desde")
+        filtro_desde = st.date_input("Desde", value=fecha_inicio, min_value=fecha_inicio, max_value=fecha_hoy, key="tickets_filtro_desde")
     with col_hasta:
-        filtro_hasta = st.date_input("Hasta", value=datetime.now(timezone(timedelta(hours=-3))).date(), key="tickets_filtro_hasta")
+        filtro_hasta = st.date_input("Hasta", value=fecha_hoy, min_value=fecha_inicio, max_value=fecha_hoy, key="tickets_filtro_hasta")
 
     if st.button("Consultar historial", key="btn_consultar_historial"):
         if filtro_desde > filtro_hasta:
@@ -1771,33 +1774,24 @@ def renderizar_generador_tickets():
             with st.spinner("Consultando historial..."):
                 registros, total = consultar_historial_tickets(filtros, pagina, 20)
             total_paginas = max(1, (total + 19) // 20)
-            st.caption(f"{total} ticket(s) encontrados · Página {pagina + 1} de {total_paginas}")
-
+            st.caption(f"{total} registro(s) encontrados · Página {pagina + 1} de {total_paginas}")
             if not registros:
-                st.info("No hay tickets que coincidan con los filtros seleccionados.")
+                st.info("No hay registros que coincidan con los filtros seleccionados.")
             else:
                 for registro in registros:
                     fecha_registro = str(registro.get("fecha_creacion", ""))[:16].replace("T", " ")
                     etiqueta = (
                         f"{fecha_registro} · {registro.get('titulo', 'Sin título')} "
-                        f"· {registro.get('prioridad', 'Sin prioridad')} "
-                        f"· {registro.get('usuario_email', '')}"
+                        f"· {registro.get('prioridad', 'Sin prioridad')} · {registro.get('usuario_email', '')}"
                     )
                     with st.expander(etiqueta):
-                        st.caption(
-                            f"Tipo: {registro.get('tipo_incidencia', 'No especificado')} "
-                            f"· Modelo: {registro.get('modelo_ia', 'No informado')}"
-                        )
-                        st.text_area(
-                            "Ticket guardado",
-                            value=registro.get("ticket_generado", ""),
-                            height=280,
-                            key=f"ticket_hist_{registro.get('id')}"
-                        )
-                        st.code(registro.get("ticket_generado", ""), language="markdown")
+                        st.caption("Tipo: " + str(registro.get("tipo_incidencia", "No especificado")) +
+                                   " · Modelo: " + str(registro.get("modelo_ia", "No informado")))
+                        st.markdown(registro.get("ticket_generado", ""))
+                        with st.expander("Copiar contenido Markdown"):
+                            st.code(registro.get("ticket_generado", ""), language="markdown")
                         st.markdown("**Descripción original**")
                         st.write(registro.get("descripcion_original", ""))
-
             col_prev, col_page, col_next = st.columns([1, 2, 1])
             with col_prev:
                 if st.button("← Anterior", disabled=(pagina <= 0), key="tickets_hist_prev"):
