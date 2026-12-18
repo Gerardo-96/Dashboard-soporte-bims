@@ -2,6 +2,7 @@ import os
 import re
 import json
 import base64
+import html as html_lib
 import unicodedata
 import io
 import requests
@@ -1851,11 +1852,17 @@ def _ticket_markdown_a_texto_plano(contenido):
 
 
 def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
-    """Inserta un botón visible en el documento principal y copia texto plano."""
-    texto_plano = _ticket_markdown_a_texto_plano(contenido)
-    if not texto_plano:
+    """Inserta un botón secundario y copia el Markdown completo del ticket."""
+    texto_markdown = str(contenido or "")
+    texto_markdown = re.split(
+        r"(?im)^#{1,6}\s*(?:\d+\.\s*)?informaci[oó]n pendiente(?:\s*/\s*|\s+y\s+)validaciones sugeridas\b.*$",
+        texto_markdown,
+        maxsplit=1
+    )[0].strip()
+    texto_markdown = html_lib.unescape(texto_markdown)
+    if not texto_markdown:
         return
-    texto_b64 = base64.b64encode(texto_plano.encode("utf-8")).decode("ascii")
+    texto_b64 = base64.b64encode(texto_markdown.encode("utf-8")).decode("ascii")
     boton_id = "bims-copy-ticket-" + str(abs(hash(texto_b64)))
     html = """
     <script>
@@ -1869,11 +1876,11 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
             if (!wrapper) {
                 wrapper = doc.createElement("div");
                 wrapper.id = wrapperId;
-                wrapper.style.cssText = "display:flex;align-items:center;gap:12px;margin:4px 0 12px 0;";
+                wrapper.style.cssText = "display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0;padding:0;";
                 const button = doc.createElement("button");
                 button.id = buttonId;
                 button.type = "button";
-                button.style.cssText = "display:inline-flex;align-items:center;gap:8px;border:1px solid #3b82f6;border-radius:8px;padding:9px 15px;background:#2563eb;color:#fff;font-size:14px;font-weight:600;cursor:pointer;";
+                button.style.cssText = "display:inline-flex;align-items:center;gap:8px;border:1px solid var(--secondary-button-border-color, rgba(128,128,128,.35));border-radius:.5rem;padding:.25rem .75rem;min-height:38px;background:var(--secondary-background-color, transparent);color:var(--text-color, inherit);font-size:14px;font-weight:400;cursor:pointer;";
                 button.textContent = "📋 COPY_LABEL";
                 const status = doc.createElement("span");
                 status.id = buttonId + "-status";
@@ -1895,7 +1902,7 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
             const encoded = "COPY_TEXT_B64";
             const binary = win.atob(encoded);
             const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
-            const plainText = new win.TextDecoder("utf-8").decode(bytes);
+            const markdownText = new win.TextDecoder("utf-8").decode(bytes);
             if (button.__bimsCopyHandler) {
                 button.removeEventListener("click", button.__bimsCopyHandler);
             }
@@ -1904,10 +1911,10 @@ def _renderizar_boton_copiar_ticket(contenido, etiqueta="Copiar ticket"):
                 status.style.color = "#64748b";
                 try {
                     if (win.navigator.clipboard && win.isSecureContext) {
-                        await win.navigator.clipboard.writeText(plainText);
+                        await win.navigator.clipboard.writeText(markdownText);
                     } else {
                         const area = doc.createElement("textarea");
-                        area.value = plainText;
+                        area.value = markdownText;
                         area.setAttribute("readonly", "");
                         area.style.cssText = "position:fixed;top:0;left:-9999px;opacity:0;";
                         doc.body.appendChild(area);
@@ -1999,13 +2006,11 @@ def renderizar_generador_tickets():
                 st.error(f"No se pudo generar el ticket: {error}")
 
     if st.session_state.get("ticket_result_texto"):
-        st.markdown("#### Ticket generado")
-        _renderizar_boton_copiar_ticket(st.session_state["ticket_result_texto"])
-        st.markdown("**Tipo:** " + st.session_state.get("ticket_result_tipo", "No especificado"))
-        st.markdown("**Prioridad sugerida:** " + st.session_state.get("ticket_result_prioridad", "Media"))
-        justificacion = st.session_state.get("ticket_result_justificacion", "")
-        if justificacion:
-            st.caption("Justificación de prioridad: " + justificacion)
+        col_ticket_titulo, col_ticket_copiar = st.columns([5, 1.5], vertical_alignment="center")
+        with col_ticket_titulo:
+            st.markdown("#### Ticket generado")
+        with col_ticket_copiar:
+            _renderizar_boton_copiar_ticket(st.session_state["ticket_result_texto"])
         # Streamlit renderiza el Markdown como contenido enriquecido; no se muestra el código fuente.
         st.markdown(st.session_state["ticket_result_texto"])
     st.divider()
