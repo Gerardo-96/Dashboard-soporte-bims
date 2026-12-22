@@ -6143,7 +6143,6 @@ with tab_operativo:
             df_csat_det = df_all.dropna(subset=["rating"]).copy()
             df_csat_det["rating_num"] = pd.to_numeric(df_csat_det["rating"], errors="coerce")
             df_csat_det = df_csat_det.dropna(subset=["rating_num"])
-            df_csat_det = df_csat_det[df_csat_det["rating_num"].isin([1, 2])].copy()
             df_csat_det = df_csat_det[
                 (df_csat_det["fecha_calificacion_solo"] >= f_desde_v) &
                 (df_csat_det["fecha_calificacion_solo"] <= f_hasta_v)
@@ -6152,7 +6151,15 @@ with tab_operativo:
                 hora_calif_s = df_csat_det["fecha_calificacion_dt"].dt.time
                 df_csat_det = df_csat_det[(hora_calif_s >= hora_inicio) & (hora_calif_s <= hora_fin)]
 
-            st.markdown("### Evaluaciones negativas (1–2 estrellas)")
+            st.markdown("### Evaluaciones")
+            solo_evaluaciones_negativas = st.toggle(
+                "Mostrar solo negativas (1–3 estrellas)",
+                value=False,
+                key="csat_solo_evaluaciones_negativas"
+            )
+            if solo_evaluaciones_negativas:
+                df_csat_det = df_csat_det[df_csat_det["rating_num"].isin([1, 2, 3])].copy()
+
             if not df_csat_det.empty:
                 df_csat_det["Calificacion"] = df_csat_det["rating_num"].apply(calificacion_a_estrellas)
             
@@ -6264,7 +6271,10 @@ with tab_operativo:
                     else:
                         st.info("No se detectaron cambios pendientes para guardar.")
             else:
-                st.info("No hay evaluaciones negativas de 1 o 2 estrellas en el período seleccionado.")
+                if solo_evaluaciones_negativas:
+                    st.info("No hay evaluaciones de 1, 2 o 3 estrellas en el período seleccionado.")
+                else:
+                    st.info("No hay evaluaciones en el período seleccionado.")
             st.markdown("---")
 
 
