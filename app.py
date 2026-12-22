@@ -6151,12 +6151,15 @@ with tab_operativo:
                 hora_calif_s = df_csat_det["fecha_calificacion_dt"].dt.time
                 df_csat_det = df_csat_det[(hora_calif_s >= hora_inicio) & (hora_calif_s <= hora_fin)]
 
-            st.markdown("### Evaluaciones")
-            solo_evaluaciones_negativas = st.toggle(
-                "Mostrar solo negativas (1–3 estrellas)",
-                value=False,
-                key="csat_solo_evaluaciones_negativas"
-            )
+            col_titulo_evaluaciones, col_filtro_evaluaciones = st.columns([3, 2])
+            with col_titulo_evaluaciones:
+                st.markdown("### Evaluaciones")
+            with col_filtro_evaluaciones:
+                solo_evaluaciones_negativas = st.toggle(
+                    "Mostrar solo negativas (1–3 estrellas)",
+                    value=False,
+                    key="csat_solo_evaluaciones_negativas"
+                )
             if solo_evaluaciones_negativas:
                 df_csat_det = df_csat_det[df_csat_det["rating_num"].isin([1, 2, 3])].copy()
 
