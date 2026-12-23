@@ -523,6 +523,11 @@ def procesar_alertas_y_reportes():
                 menciones_agente = [telefono_agente] if telefono_agente else []
                 emoji_rating = "😡" if rating == 1 else "😠"
                 titulo_ia = str(chat.get("ai_title") or "Sin título")
+                fecha_creacion = parsear_fecha_utc(chat.get("created_at"))
+                espera_habil_hs = (
+                    round(calcular_minutos_habiles_rapido(fecha_creacion, now_dt) / 60.0, 1)
+                    if fecha_creacion else None
+                )
                 mensaje_csat = (
                     "🚨 *EVALUACIÓN NEGATIVA — SEGUIMIENTO REQUERIDO*\n\n"
                     f"*ID:* {chat_id}\n"
@@ -530,8 +535,9 @@ def procesar_alertas_y_reportes():
                     f"*Cliente:* {chat.get('nombre_contacto') or 'Sin nombre'}\n"
                     f"*Tenant:* {chat.get('tenant') or 'Sin datos'}\n"
                     f"*Agente:* {etiqueta_agente}\n"
-                    f"*Evaluación:* {emoji_rating}\n\n"
-                    "Favor reabrir el chat y dar seguimiento"
+                    + (f"*Espera:* {espera_habil_hs} hs hábiles\n" if espera_habil_hs is not None else "")
+                    + f"*Evaluación:* {emoji_rating}\n\n"
+                    + "Favor reabrir el chat y dar seguimiento"
                 )
 
                 resultado_csat = enviar_whatsapp(
