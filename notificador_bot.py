@@ -453,12 +453,107 @@ def procesar_alertas_y_reportes():
 
     usrs_res = supabase.table("usuarios_autorizados").select("nombre, telefono_whatsapp").execute()
     mapa_tels = {
-        u["nombre"].strip().lower(): u["telefono_whatsapp"].strip() 
+        u["nombre"].strip().lower(): "".join(ch for ch in str(u.get("telefono_whatsapp") or "") if ch.isdigit())
         for u in (usrs_res.data or []) if u.get("telefono_whatsapp")
     }
 
     # -------------------------------------------------------------
-    # A. ALERTA INDIVIDUAL (Únicamente para chats SIN ASIGNAR >= X min)
+    # A. NOTIFICACIÓN DE EVALUACIONES NEGATIVAS (CSAT 1 y 2)
+    # -------------------------------------------------------------
+    jid_csat_negativo = str(cfg.get("jid_csat_negativo_whatsapp") or "").strip()
+    if jid_csat_negativo:
+        try:
+            # Solo se consideran notificaciones enviadas; los fallos pueden reintentarse
+            # en la siguiente ejecución del cron, sin duplicar los chats ya notificados.
+            logs_csat = (
+                supabase.table("notification_logs")
+                .select("conversation_id")
+                .eq("notification_type", "csat_negativo_grupal")
+                .eq("status", "sent")
+                .limit(1000)
+                .execute()
+            )
+            chats_ya_notificados = {
+                str(row.get("conversation_id"))
+                for row in (logs_csat.data or [])
+                if row.get("conversation_id") is not None
+            }
+
+            res_csat_negativo = (
+                supabase.table("conversaciones")
+                .select("id, created_at, canal, etiquetas, tenant, nombre_contacto, agente_asignado, ai_title, rating, fecha_calificacion")
+                .in_("rating", [1, 2])
+                .not_.is_("fecha_calificacion", "null")
+                .order("fecha_calificacion")
+                .limit(500)
+                .execute()
+            )
+
+            for chat in (res_csat_negativo.data or []):
+                chat_id = str(chat.get("id") or "").strip()
+                if not chat_id or chat_id in chats_ya_notificados:
+                    continue
+
+                canal = str(chat.get("canal") or "").strip().lower()
+                etiquetas = str(chat.get("etiquetas") or "").lower()
+                if any(k in canal for k in ["correo", "email", "mail"]) or "correo" in etiquetas or "spam" in etiquetas:
+                    continue
+
+                try:
+                    rating = int(float(chat.get("rating")))
+                except (TypeError, ValueError):
+                    continue
+                if rating not in (1, 2):
+                    continue
+
+                agente = str(chat.get("agente_asignado") or "").strip()
+                if not agente or agente.lower() in {"sin asignar", "none", "nan", "null"}:
+                    agente = "Agente no identificado"
+
+                agente_lower = agente.lower()
+                telefono_agente = mapa_tels.get(agente_lower)
+                if not telefono_agente:
+                    primer_nombre = agente_lower.split()[0] if agente_lower.split() else agente_lower
+                    for nombre_usuario, telefono_usuario in mapa_tels.items():
+                        if primer_nombre in nombre_usuario or nombre_usuario in agente_lower:
+                            telefono_agente = telefono_usuario
+                            break
+
+                etiqueta_agente = f"@{telefono_agente}" if telefono_agente else f"*{agente}*"
+                menciones_agente = [telefono_agente] if telefono_agente else []
+                emoji_rating = "😡" if rating == 1 else "😠"
+                titulo_ia = str(chat.get("ai_title") or "Sin título")
+                mensaje_csat = (
+                    "🚨 *EVALUACIÓN NEGATIVA — SEGUIMIENTO REQUERIDO*\n\n"
+                    f"*ID:* {chat_id}\n"
+                    f"*Título IA:* {titulo_ia}\n"
+                    f"*Cliente:* {chat.get('nombre_contacto') or 'Sin nombre'}\n"
+                    f"*Tenant:* {chat.get('tenant') or 'Sin datos'}\n"
+                    f"*Agente:* {etiqueta_agente}\n"
+                    f"*Evaluación:* {emoji_rating}\n\n"
+                    "Favor reabrir el chat y dar seguimiento"
+                )
+
+                resultado_csat = enviar_whatsapp(
+                    jid_csat_negativo,
+                    mensaje_csat,
+                    menciones=menciones_agente,
+                    notification_type="csat_negativo_grupal",
+                    conversation_id=chat.get("id"),
+                    destination_label="Grupo de evaluaciones negativas"
+                )
+                if resultado_csat.get("status") == "sent":
+                    chats_ya_notificados.add(chat_id)
+        except Exception as exc_csat:
+            print(f"⚠️ Error procesando evaluaciones negativas: {exc_csat}")
+            registrar_evento_sistema(
+                "notificador_bot", "whatsapp", "error",
+                "negative_csat_notification_error",
+                "No se pudo procesar el lote de evaluaciones negativas."
+            )
+
+    # -------------------------------------------------------------
+    # B. ALERTA INDIVIDUAL (Únicamente para chats SIN ASIGNAR >= X min)
     # -------------------------------------------------------------
     min_indiv_th = float(cfg.get("minutos_alerta_individual", 5.0))
     tel_destino_indiv = cfg.get("telefono_alerta_individual")
