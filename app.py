@@ -1255,7 +1255,8 @@ st.markdown("""
     /* El contenedor externo de Streamlit también sale del flujo normal.
        El panel interior ya es fixed; sin esto, el wrapper puede reservar altura
        antes del encabezado aunque el panel esté cerrado. */
-    div[data-testid="stElementContainer"]:has(.st-key-bims_sidebar_panel) {
+    div[data-testid="stElementContainer"]:has(.st-key-bims_sidebar_panel),
+    div[data-testid="stLayoutWrapper"]:has(.st-key-bims_sidebar_panel) {
         position: fixed !important;
         top: 0 !important;
         left: 0 !important;
@@ -1272,9 +1273,12 @@ st.markdown("""
     .st-key-bims_sidebar_panel {
         position: fixed !important;
         inset: 0 auto 0 0 !important;
-        width: 320px !important;
+        width: min(320px, 88vw) !important;
+        min-width: 0 !important;
         max-width: min(88vw, 360px) !important;
         height: 100vh !important;
+        flex: none !important;
+        align-self: flex-start !important;
         overflow-y: auto !important;
         overflow-x: hidden !important;
         box-sizing: border-box !important;
