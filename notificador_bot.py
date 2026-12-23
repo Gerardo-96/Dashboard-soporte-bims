@@ -481,7 +481,7 @@ def procesar_alertas_y_reportes():
 
             res_csat_negativo = (
                 supabase.table("conversaciones")
-                .select("id, created_at, canal, etiquetas, tenant, nombre_contacto, agente_asignado, ai_title, rating, fecha_calificacion")
+                .select("id, created_at, canal, etiquetas, tenant, nombre_contacto, agente_asignado, ai_title, rating, feedback, fecha_calificacion")
                 .in_("rating", [1, 2])
                 .gte("fecha_calificacion", cfg.get("csat_negativo_desde"))
                 .order("fecha_calificacion")
@@ -523,6 +523,7 @@ def procesar_alertas_y_reportes():
                 menciones_agente = [telefono_agente] if telefono_agente else []
                 emoji_rating = "😡" if rating == 1 else "😠"
                 titulo_ia = str(chat.get("ai_title") or "Sin título")
+                feedback_csat = str(chat.get("feedback") or "").strip()
                 mensaje_csat = (
                     "🚨 *EVALUACIÓN NEGATIVA — SEGUIMIENTO REQUERIDO*\n\n"
                     f"*ID:* {chat_id}\n"
@@ -530,7 +531,8 @@ def procesar_alertas_y_reportes():
                     f"*Cliente:* {chat.get('nombre_contacto') or 'Sin nombre'}\n"
                     f"*Tenant:* {chat.get('tenant') or 'Sin datos'}\n"
                     f"*Agente:* {etiqueta_agente}\n"
-                    + f"*Evaluación:* {emoji_rating}\n\n"
+                    + f"*Evaluación:* {emoji_rating}\n"
+                    + (f"\n*Feedback del cliente:*\n{feedback_csat}\n" if feedback_csat else "\n")
                     + "Favor reabrir el chat y dar seguimiento"
                 )
 
