@@ -483,7 +483,7 @@ def procesar_alertas_y_reportes():
                 supabase.table("conversaciones")
                 .select("id, created_at, canal, etiquetas, tenant, nombre_contacto, agente_asignado, ai_title, rating, fecha_calificacion")
                 .in_("rating", [1, 2])
-                .not_.is_("fecha_calificacion", "null")
+                .gte("fecha_calificacion", cfg.get("csat_negativo_desde"))
                 .order("fecha_calificacion")
                 .limit(500)
                 .execute()
