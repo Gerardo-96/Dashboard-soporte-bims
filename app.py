@@ -9750,6 +9750,14 @@ def renderizar_panel_admin(df_base_motivos=None):
                 v_hs_grupo = col_g1.number_input("Disparar si el chat supera (Horas abierto):", min_value=1.0, max_value=72.0, value=float(cfg_data.get("horas_alerta_grupo", 5.0)), step=0.5)
                 v_jid_grupo = col_g2.text_input("ID/JID del Grupo de WhatsApp (ej: 120363... @g.us):", value=cfg_data.get("jid_grupo_whatsapp", ""))
 
+                st.markdown("---")
+                st.markdown("**Notificación de evaluaciones negativas (CSAT 1 y 2)**")
+                v_jid_csat_negativo = st.text_input(
+                    "ID/JID del grupo de WhatsApp para evaluaciones negativas:",
+                    value=cfg_data.get("jid_csat_negativo_whatsapp", ""),
+                    help="Se enviará una sola notificación por chat evaluado con 1 o 2. Si el agente tiene teléfono configurado se lo mencionará; de lo contrario se mostrará su nombre."
+                )
+
                 btn_guardar_notif = st.form_submit_button("Guardar Parámetros de Notificación", use_container_width=True)
 
                 if btn_guardar_notif:
@@ -9762,6 +9770,7 @@ def renderizar_panel_admin(df_base_motivos=None):
                             "telefono_alerta_individual": v_tel_indiv.strip(),
                             "horas_alerta_grupo": v_hs_grupo,
                             "jid_grupo_whatsapp": v_jid_grupo.strip(),
+                            "jid_csat_negativo_whatsapp": v_jid_csat_negativo.strip(),
                             "updated_at": datetime.now(timezone(timedelta(hours=-3))).isoformat()
                         }).execute()
                         st.success("Configuración de notificaciones guardada en Supabase.")
