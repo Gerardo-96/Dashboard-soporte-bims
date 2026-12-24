@@ -6338,7 +6338,7 @@ with tab_operativo:
                 "Fecha evaluación": row.get("fecha_calificacion_fmt") or str(row.get("fecha_calificacion") or ""),
                 "Responsable": agente,
                 "Origen": "Bot / Fin" if tipo_eval == "bot" else ("Humano" if tipo_eval == "humano" else "No identificado"),
-                "Evaluación": "★" * rating + "☆" * (5 - rating),
+                "Evaluación": "★" * rating,
                 "rating_num": rating,
                 "Feedback": row.get("feedback") or "",
                 "Motivo normalizado": row.get("motivo_normalizado") or "Sin categorizar",
@@ -6382,7 +6382,7 @@ with tab_operativo:
                 "Fecha evaluación": row.get("fecha_calificacion_fmt") or str(row.get("fecha_calificacion") or ""),
                 "Responsable": row.get("agente_asignado") or "Sin asignar",
                 "Origen": "Bot / Fin" if tipo_eval == "bot" else ("Humano" if tipo_eval == "humano" else "No identificado"),
-                "Evaluación": "★" * rating + "☆" * (5 - rating),
+                "Evaluación": "★" * rating,
                 "Feedback": row.get("feedback") or "",
                 "Estado": "No requiere seguimiento",
             })
