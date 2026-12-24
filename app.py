@@ -6333,18 +6333,28 @@ with tab_operativo:
 
         mapa_conv_actual, mapa_seg = {}, {}
         if ids:
+            # Consultar en lotes pequeños evita el límite de filas de PostgREST
+            # y garantiza recuperar todos los seguimientos, incluidos los cierres antiguos.
             try:
-                res_conv_actual = supabase.table("conversaciones").select(
-                    "id, fecha_reapertura_csat, fecha_respuesta_csat, autor_respuesta_csat, agente_asignado"
-                ).in_("id", ids).execute()
-                mapa_conv_actual = {str(x.get("id")): x for x in (res_conv_actual.data or [])}
+                for inicio_lote in range(0, len(ids), 400):
+                    ids_lote = ids[inicio_lote:inicio_lote + 400]
+                    res_conv_actual = supabase.table("conversaciones").select(
+                        "id, fecha_reapertura_csat, fecha_respuesta_csat, autor_respuesta_csat, agente_asignado"
+                    ).in_("id", ids_lote).execute()
+                    mapa_conv_actual.update({
+                        str(x.get("id")): x for x in (res_conv_actual.data or [])
+                    })
             except Exception as exc:
                 st.warning(f"No se pudieron actualizar las evidencias recientes de Intercom: {exc}")
             try:
-                res_seg = supabase.table("seguimientos_csat").select(
-                    "conversation_id, agente_responsable, fecha_reapertura, fecha_respuesta, autor_respuesta, resultado, observaciones, aprobado_supervisor, cierre_administrativo, fecha_cierre_administrativo, cierre_administrativo_por"
-                ).in_("conversation_id", ids).execute()
-                mapa_seg = {str(x.get("conversation_id")): x for x in (res_seg.data or [])}
+                for inicio_lote in range(0, len(ids), 400):
+                    ids_lote = ids[inicio_lote:inicio_lote + 400]
+                    res_seg = supabase.table("seguimientos_csat").select(
+                        "conversation_id, agente_responsable, fecha_reapertura, fecha_respuesta, autor_respuesta, resultado, observaciones, aprobado_supervisor, cierre_administrativo, fecha_cierre_administrativo, cierre_administrativo_por"
+                    ).in_("conversation_id", ids_lote).execute()
+                    mapa_seg.update({
+                        str(x.get("conversation_id")): x for x in (res_seg.data or [])
+                    })
             except Exception as exc:
                 st.error("Ejecutá primero sql/add_csat_followup_tracking.sql en Supabase.")
                 st.caption(str(exc))
@@ -6421,13 +6431,15 @@ with tab_operativo:
         df_editor = pd.DataFrame(filas)
         n_pendientes = int((~df_editor["Estado"].isin(["Completo", "Cerrado administrativamente"])).sum()) if not df_editor.empty else 0
         n_atrasados = int((df_editor["Estado"] == "Atrasado").sum()) if not df_editor.empty else 0
-        k1, k2, k3, k4, k5, k6, kf = st.columns([1, 1, 1, 1, 1, 1, 0.9])
+        n_cerrados = int(df_editor["Estado"].isin(["Completo", "Cerrado administrativamente"]).sum()) if not df_editor.empty else 0
+        k1, k2, k3, k4, k5, k6, k7, kf = st.columns([1, 1, 1, 1, 1, 1, 1, 0.9])
         k1.metric("Evaluaciones", n_total)
         k2.metric("Negativas", n_neg)
         k3.metric("Pendientes", n_pendientes)
         k4.metric("Atrasadas", n_atrasados)
-        k5.metric("Neutrales", n_neu)
-        k6.metric("Positivas", n_pos)
+        k5.metric("Cerrados", n_cerrados)
+        k6.metric("Neutrales", n_neu)
+        k7.metric("Positivas", n_pos)
         if kf.button("⚙️ Filtros", key="abrir_modal_filtros_csat_btn", use_container_width=True):
             st.session_state["csat_modal_abierto"] = True
 
