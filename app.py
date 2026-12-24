@@ -6184,10 +6184,10 @@ with tab_operativo:
             "rango": (f_desde_v, f_hasta_v),
         }
         filtros_csat = st.session_state.get("csat_filtros_aplicados", filtros_default.copy())
-        if st.button("⚙️ Filtros", key="abrir_modal_filtros_csat"):
-            st.session_state["abrir_modal_filtros_csat"] = True
+        if st.button("⚙️ Filtros", key="abrir_modal_filtros_csat_btn"):
+            st.session_state["csat_modal_abierto"] = True
 
-        if st.session_state.get("abrir_modal_filtros_csat", False):
+        if st.session_state.get("csat_modal_abierto", False):
             @st.dialog("Filtros de evaluaciones CSAT", width="large")
             def dialogo_filtros_csat():
                 with st.form("form_filtros_csat"):
