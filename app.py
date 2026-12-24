@@ -6167,19 +6167,62 @@ with tab_operativo:
             errors="coerce"
         ).dt.date
         hoy_csat = obtener_fecha_local_hoy()
-        col_vista, col_periodo, col_tipo = st.columns([1.35, 1.15, 1])
-        vista_csat = col_vista.selectbox(
-            "Vista", ["Pendientes de seguimiento", "Todas las evaluaciones"],
-            index=0, key="csat_vista"
-        )
-        periodo_csat = col_periodo.selectbox(
-            "Período", ["Todo el historial disponible", "Esta semana", "Semana anterior", "Este mes", "Mes anterior", "Personalizado"],
-            index=0, key="csat_periodo"
-        )
-        tipo_csat = col_tipo.selectbox(
-            "Tipo de evaluación", ["Todas", "Negativas (1–2)", "Neutrales (3)", "Positivas (4–5)"],
-            key="csat_tipo"
-        )
+        # Los filtros se editan en un diálogo y solo se aplican al confirmar.
+        agentes_opciones_modal = sorted({
+            str(x).strip() for x in df_eval.get("agente_asignado", pd.Series(dtype=str)).dropna()
+            if str(x).strip() and str(x).strip().lower() not in ("nan", "none")
+        })
+        origen_map_modal = df_eval.get("tipo_evaluacion", pd.Series("humano", index=df_eval.index)).fillna("humano").astype(str).str.lower()
+        origenes_modal = sorted({"Bot / Fin" if x == "bot" else "Humano" if x == "humano" else "No identificado" for x in origen_map_modal})
+        filtros_default = {
+            "vista": "Pendientes de seguimiento",
+            "periodo": "Todo el historial disponible",
+            "tipo": "Todas",
+            "agente": "Todos",
+            "origen": "Todos",
+            "estado": "Todos",
+            "rango": (f_desde_v, f_hasta_v),
+        }
+        filtros_csat = st.session_state.get("csat_filtros_aplicados", filtros_default.copy())
+        if st.button("⚙️ Filtros", key="abrir_modal_filtros_csat"):
+            st.session_state["abrir_modal_filtros_csat"] = True
+
+        if st.session_state.get("abrir_modal_filtros_csat", False):
+            @st.dialog("Filtros de evaluaciones CSAT", width="large")
+            def dialogo_filtros_csat():
+                with st.form("form_filtros_csat"):
+                    vista_sel = st.selectbox("Vista", ["Pendientes de seguimiento", "Todas las evaluaciones"], index=["Pendientes de seguimiento", "Todas las evaluaciones"].index(filtros_csat.get("vista", "Pendientes de seguimiento")), key="csat_modal_vista")
+                    periodo_sel = st.selectbox("Período", ["Todo el historial disponible", "Esta semana", "Semana anterior", "Este mes", "Mes anterior", "Personalizado"], index=["Todo el historial disponible", "Esta semana", "Semana anterior", "Este mes", "Mes anterior", "Personalizado"].index(filtros_csat.get("periodo", "Todo el historial disponible")), key="csat_modal_periodo")
+                    tipo_sel = st.selectbox("Tipo de evaluación", ["Todas", "Negativas (1–2)", "Neutrales (3)", "Positivas (4–5)"], key="csat_modal_tipo", index=["Todas", "Negativas (1–2)", "Neutrales (3)", "Positivas (4–5)"].index(filtros_csat.get("tipo", "Todas")))
+                    agente_sel = st.selectbox("Agente responsable", ["Todos"] + agentes_opciones_modal, key="csat_modal_agente", index=(["Todos"] + agentes_opciones_modal).index(filtros_csat.get("agente", "Todos")) if filtros_csat.get("agente", "Todos") in (["Todos"] + agentes_opciones_modal) else 0)
+                    origen_sel = st.selectbox("Origen", ["Todos"] + origenes_modal, key="csat_modal_origen", index=(["Todos"] + origenes_modal).index(filtros_csat.get("origen", "Todos")) if filtros_csat.get("origen", "Todos") in (["Todos"] + origenes_modal) else 0)
+                    estados_modal = ["Todos", "Pendiente de reapertura", "Pendiente de respuesta", "Pendiente de documentación", "Pendiente de revisión", "Atrasado", "Completo", "Cerrado administrativamente", "No requiere seguimiento"]
+                    estado_sel = st.selectbox("Estado", estados_modal, key="csat_modal_estado", index=estados_modal.index(filtros_csat.get("estado", "Todos")) if filtros_csat.get("estado", "Todos") in estados_modal else 0)
+                    rango_sel = filtros_csat.get("rango", (f_desde_v, f_hasta_v))
+                    if periodo_sel == "Personalizado":
+                        rango_sel = st.date_input("Rango de fechas de evaluación", value=rango_sel, key="csat_modal_rango")
+                    aplicar_modal = st.form_submit_button("Aplicar filtros", use_container_width=True)
+                if aplicar_modal:
+                    st.session_state["csat_filtros_aplicados"] = {
+                        "vista": vista_sel, "periodo": periodo_sel, "tipo": tipo_sel,
+                        "agente": agente_sel, "origen": origen_sel, "estado": estado_sel,
+                        "rango": rango_sel
+                    }
+                    st.session_state["abrir_modal_filtros_csat"] = False
+                    st.rerun(scope="fragment")
+                if st.button("Limpiar filtros", key="limpiar_filtros_csat"):
+                    st.session_state["csat_filtros_aplicados"] = filtros_default.copy()
+                    st.session_state["abrir_modal_filtros_csat"] = False
+                    st.rerun(scope="fragment")
+            dialogo_filtros_csat()
+
+        filtros_csat = st.session_state.get("csat_filtros_aplicados", filtros_default.copy())
+        vista_csat = filtros_csat.get("vista", "Pendientes de seguimiento")
+        periodo_csat = filtros_csat.get("periodo", "Todo el historial disponible")
+        tipo_csat = filtros_csat.get("tipo", "Todas")
+        agente_csat = filtros_csat.get("agente", "Todos")
+        origen_csat = filtros_csat.get("origen", "Todos")
+        estado_csat = filtros_csat.get("estado", "Todos")
 
         desde_csat, hasta_csat = None, None
         if periodo_csat == "Esta semana":
@@ -6196,13 +6239,7 @@ with tab_operativo:
             hasta_csat = primer_dia_mes - timedelta(days=1)
             desde_csat = hasta_csat.replace(day=1)
         elif periodo_csat == "Personalizado":
-            default_desde = f_desde_v if f_desde_v <= f_hasta_v else f_hasta_v
-            default_hasta = f_hasta_v if f_hasta_v >= f_desde_v else f_desde_v
-            rango_csat = st.date_input(
-                "Rango de fechas de evaluación",
-                value=(default_desde, default_hasta),
-                key="csat_rango_personalizado"
-            )
+            rango_csat = filtros_csat.get("rango", (f_desde_v, f_hasta_v))
             if isinstance(rango_csat, (tuple, list)) and len(rango_csat) == 2:
                 desde_csat, hasta_csat = rango_csat
             else:
@@ -6227,28 +6264,20 @@ with tab_operativo:
             horas_eval = df_eval["fecha_calificacion_dt"].dt.time
             df_eval = df_eval[(horas_eval >= hora_inicio) & (horas_eval <= hora_fin)].copy()
 
-        if df_eval.empty:
-            st.info("No hay evaluaciones para los filtros seleccionados.")
-            return
-
-        agentes_disponibles = sorted({
-            str(x).strip() for x in df_eval.get("agente_asignado", pd.Series(dtype=str)).dropna()
-            if str(x).strip() and str(x).strip().lower() not in ("nan", "none")
-        })
-        origen_map = df_eval.get("tipo_evaluacion", pd.Series("humano", index=df_eval.index)).fillna("humano").astype(str).str.lower()
-        origenes = sorted({"Bot / Fin" if x == "bot" else "Humano" if x == "humano" else "No identificado" for x in origen_map})
-        col_agente, col_origen = st.columns(2)
-        agente_csat = col_agente.selectbox("Agente responsable", ["Todos"] + agentes_disponibles, key="csat_agente")
-        origen_csat = col_origen.selectbox("Origen", ["Todos"] + origenes, key="csat_origen")
         if agente_csat != "Todos":
             df_eval = df_eval[df_eval["agente_asignado"].fillna("").astype(str).str.strip() == agente_csat].copy()
         if origen_csat != "Todos":
+            tipo_origen = df_eval.get("tipo_evaluacion", pd.Series("humano", index=df_eval.index)).fillna("humano").astype(str).str.lower()
             if origen_csat == "Bot / Fin":
-                df_eval = df_eval[df_eval.get("tipo_evaluacion", pd.Series("humano", index=df_eval.index)).fillna("humano").astype(str).str.lower() == "bot"].copy()
+                df_eval = df_eval[tipo_origen == "bot"].copy()
             elif origen_csat == "Humano":
-                df_eval = df_eval[df_eval.get("tipo_evaluacion", pd.Series("humano", index=df_eval.index)).fillna("humano").astype(str).str.lower() == "humano"].copy()
+                df_eval = df_eval[tipo_origen == "humano"].copy()
             else:
-                df_eval = df_eval[~df_eval.get("tipo_evaluacion", pd.Series("humano", index=df_eval.index)).fillna("humano").astype(str).str.lower().isin(["bot", "humano"])].copy()
+                df_eval = df_eval[~tipo_origen.isin(["bot", "humano"])].copy()
+
+        if df_eval.empty:
+            st.info("No hay evaluaciones para los filtros seleccionados.")
+            return
 
         if df_eval.empty:
             st.info("No hay evaluaciones para los filtros seleccionados.")
@@ -6367,8 +6396,6 @@ with tab_operativo:
         k5.metric("Neutrales", n_neu)
         k6.metric("Positivas", n_pos)
         opciones_resultado = ["", "Se identificó el motivo y se resolvió", "Se identificó el motivo; requiere asistencia adicional", "El cliente no respondió", "El cliente no necesitaba más ayuda", "No fue posible contactar al cliente", "Otro motivo"]
-        estados_disponibles = ["Todos", "Pendiente de reapertura", "Pendiente de respuesta", "Pendiente de documentación", "Pendiente de revisión", "Atrasado", "Completo", "Cerrado administrativamente", "No requiere seguimiento"]
-        estado_csat = st.selectbox("Estado", estados_disponibles, key="csat_estado")
         if not df_editor.empty:
             df_editor["Fecha evaluación"] = df_editor["Fecha evaluación"].fillna("").astype(str)
             df_editor["Responsable"] = df_editor["Responsable"].fillna("").astype(str)
