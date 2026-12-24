@@ -6147,8 +6147,8 @@ with tab_operativo:
     # Panel integral de evaluaciones CSAT y seguimiento prioritario.
     es_super_usuario = puede_ver_admin
 
-    # Fuente independiente del panel CSAT: historial estable + ventana reciente.
-    # El historial se consulta una vez al día; los últimos 30 días se refrescan cada 5 minutos.
+    # Fuente independiente del panel CSAT: solo evaluaciones recibidas en el año calendario actual.
+    # El historial del año se cachea 24 h; los últimos 30 días se refrescan cada 5 minutos.
     COLUMNAS_EVALUACIONES_CSAT = (
         "id, created_at, updated_at, estado, agente_asignado, por_agente, rating, "
         "fecha_calificacion, feedback, agente_evaluado, etiquetas, motivo_normalizado, "
@@ -6156,7 +6156,7 @@ with tab_operativo:
         "fecha_respuesta_csat, autor_respuesta_csat"
     )
 
-    def _consultar_evaluaciones_csat(fecha_corte_utc, incluir_recientes):
+    def _consultar_evaluaciones_csat(fecha_inicio_ano_utc, fecha_corte_utc, incluir_recientes):
         registros = []
         inicio = 0
         tamano = 1000
@@ -6165,6 +6165,7 @@ with tab_operativo:
                 supabase.table("conversaciones")
                 .select(COLUMNAS_EVALUACIONES_CSAT)
                 .not_.is_("rating", "null")
+                .gte("fecha_calificacion", fecha_inicio_ano_utc)
                 .order("id")
                 .range(inicio, inicio + tamano - 1)
             )
@@ -6183,25 +6184,29 @@ with tab_operativo:
         return registros
 
     @st.cache_data(ttl=86400, show_spinner=False)
-    def obtener_evaluaciones_csat_historicas(fecha_corte_utc):
-        datos = _consultar_evaluaciones_csat(fecha_corte_utc, False)
+    def obtener_evaluaciones_csat_historicas(fecha_inicio_ano_utc, fecha_corte_utc):
+        datos = _consultar_evaluaciones_csat(fecha_inicio_ano_utc, fecha_corte_utc, False)
         if not datos:
             return pd.DataFrame()
         df = pd.DataFrame(datos).drop_duplicates(subset=["id"], keep="last").copy()
         return procesar_fechas_df(df)
 
     @st.cache_data(ttl=300, show_spinner=False)
-    def obtener_evaluaciones_csat_recientes(fecha_corte_utc):
-        datos = _consultar_evaluaciones_csat(fecha_corte_utc, True)
+    def obtener_evaluaciones_csat_recientes(fecha_inicio_ano_utc, fecha_corte_utc):
+        datos = _consultar_evaluaciones_csat(fecha_inicio_ano_utc, fecha_corte_utc, True)
         if not datos:
             return pd.DataFrame()
         df = pd.DataFrame(datos).drop_duplicates(subset=["id"], keep="last").copy()
         return procesar_fechas_df(df)
 
     def obtener_evaluaciones_csat_actualizadas():
-        corte = (datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
-        df_historico = obtener_evaluaciones_csat_historicas(corte)
-        df_reciente = obtener_evaluaciones_csat_recientes(corte)
+        ahora_local = datetime.now(timezone(timedelta(hours=-3)))
+        inicio_ano_local = datetime(ahora_local.year, 1, 1, tzinfo=ahora_local.tzinfo)
+        inicio_ano_utc = inicio_ano_local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        corte_local = max(inicio_ano_local, ahora_local.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=30))
+        corte_utc = corte_local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        df_historico = obtener_evaluaciones_csat_historicas(inicio_ano_utc, corte_utc)
+        df_reciente = obtener_evaluaciones_csat_recientes(inicio_ano_utc, corte_utc)
         partes = [df for df in (df_reciente, df_historico) if not df.empty]
         if not partes:
             return pd.DataFrame()
