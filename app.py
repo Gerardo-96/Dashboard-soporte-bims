@@ -6211,7 +6211,7 @@ with tab_operativo:
         obtener_evaluaciones_csat_historicas.clear()
         obtener_evaluaciones_csat_recientes.clear()
 
-    @st.fragment
+    @st.fragment(run_every="5m")
     def render_csat_negative_editor(df_all, f_desde_v, f_hasta_v, usar_filtro_hora, hora_inicio, hora_fin, es_super_usuario):
         st.markdown("### Evaluaciones CSAT")
         try:
