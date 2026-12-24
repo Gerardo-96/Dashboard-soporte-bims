@@ -501,6 +501,35 @@ def sincronizar_intercom(dias=None, fecha_desde=None, fecha_hasta=None, progress
             cx_explanation = feedback
             fecha_calificacion_iso = datetime.fromtimestamp(ts_rating, tz=tz_local).isoformat() if ts_rating else None
 
+            # Evidencia posterior a la evaluación: reapertura explícita por un humano
+            # y primera respuesta humana posterior al rating. Las respuestas de Fin/bot
+            # no cuentan como seguimiento del agente.
+            ts_reapertura_csat = None
+            ts_respuesta_csat = None
+            autor_respuesta_csat = None
+            if ts_rating:
+                for part in parts:
+                    try:
+                        ts_part = int(part.get("created_at") or 0)
+                    except (TypeError, ValueError):
+                        continue
+                    if ts_part <= int(ts_rating):
+                        continue
+                    author_part = part.get("author") or {}
+                    author_type = str(author_part.get("type") or "").lower()
+                    author_name = str(author_part.get("name") or "").strip()
+                    es_ai = bool(author_part.get("from_ai_agent") or author_part.get("is_ai_answer"))
+                    if part.get("part_type") in ("open", "note_and_reopen") and author_type in ("admin", "user_admin") and not es_ai:
+                        if ts_reapertura_csat is None or ts_part < ts_reapertura_csat:
+                            ts_reapertura_csat = ts_part
+                    if part.get("part_type") == "comment" and author_type in ("admin", "user_admin") and not es_ai:
+                        if ts_respuesta_csat is None or ts_part < ts_respuesta_csat:
+                            ts_respuesta_csat = ts_part
+                            autor_respuesta_csat = author_name or "Agente humano"
+
+            fecha_reapertura_csat = datetime.fromtimestamp(ts_reapertura_csat, tz=tz_local).isoformat() if ts_reapertura_csat else None
+            fecha_respuesta_csat = datetime.fromtimestamp(ts_respuesta_csat, tz=tz_local).isoformat() if ts_respuesta_csat else None
+
             # =========================================================================
             # 6. ETIQUETAS Y METADATOS
             # =========================================================================
@@ -547,6 +576,9 @@ def sincronizar_intercom(dias=None, fecha_desde=None, fecha_hasta=None, progress
                 "feedback": feedback,
                 "fecha_calificacion": fecha_calificacion_iso,
                 "tipo_evaluacion": tipo_evaluacion,
+                "fecha_reapertura_csat": fecha_reapertura_csat,
+                "fecha_respuesta_csat": fecha_respuesta_csat,
+                "autor_respuesta_csat": autor_respuesta_csat,
                 "agente_evaluado": agente_evaluado,
                 "cx_score_explanation": cx_explanation,
                 "fecha_cierre": fecha_cierre.isoformat() if fecha_cierre else None,
