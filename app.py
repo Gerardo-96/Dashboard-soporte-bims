@@ -4575,9 +4575,19 @@ if "input_f_hasta" not in st.session_state:
 # ==========================================
 # CARGA ÚNICA GLOBAL DE DATOS (ÓPTIMO EN RAM)
 # ==========================================
-# Animación de bienvenida: se muestra solo durante la carga inicial de esta sesión.
-# No agrega pausas artificiales; permanece visible mientras se consultan/preparan los datos.
-if not st.session_state.get("bims_initial_load_done", False):
+# Animación BIMS en la carga inicial y al recuperar una sesión tras inactividad.
+# Se muestra solo cuando la sesión estuvo inactiva al menos 5 minutos; no agrega pausas artificiales.
+ahora_render_bims = time_lib.time()
+ultimo_render_bims = float(st.session_state.get("bims_last_render_ts", 0) or 0)
+recuperando_inactividad_bims = bool(
+    ultimo_render_bims and (ahora_render_bims - ultimo_render_bims) >= 300
+)
+st.session_state["bims_last_render_ts"] = ahora_render_bims
+mostrar_loader_bims = (
+    not st.session_state.get("bims_initial_load_done", False)
+    or recuperando_inactividad_bims
+)
+if mostrar_loader_bims:
     loading_placeholder = st.empty()
     loading_placeholder.markdown("""
     <style>
@@ -4685,8 +4695,33 @@ st.iframe("""
         const doc = window.parent.document;
         const root = doc.documentElement;
 
+        function enforcePanelLayout() {
+            const panel = doc.querySelector('.st-key-bims_sidebar_panel');
+            if (!panel) return;
+            const open = root.classList.contains('bims-sidebar-open');
+            // Streamlit puede reconstruir el contenedor tras una reconexión.
+            // Reaplicar el tamaño y la posición evita que el panel vuelva al flujo
+            // normal y se expanda a todo el ancho de la página.
+            panel.style.setProperty('position', 'fixed', 'important');
+            panel.style.setProperty('inset', '0 auto 0 0', 'important');
+            panel.style.setProperty('width', 'min(320px, 88vw)', 'important');
+            panel.style.setProperty('max-width', 'min(88vw, 360px)', 'important');
+            panel.style.setProperty('min-width', '0', 'important');
+            panel.style.setProperty('height', '100vh', 'important');
+            panel.style.setProperty('min-height', '0', 'important');
+            panel.style.setProperty('box-sizing', 'border-box', 'important');
+            panel.style.setProperty('z-index', '1000000', 'important');
+            panel.style.setProperty(
+                'transform',
+                open ? 'translate3d(0,0,0)' : 'translate3d(-105%,0,0)',
+                'important'
+            );
+            panel.style.setProperty('pointer-events', open ? 'auto' : 'none', 'important');
+        }
+
         function setPanelClosed(closed) {
             root.classList.toggle('bims-sidebar-open', !closed);
+            enforcePanelLayout();
             const button = doc.getElementById('bims-sidebar-toggle');
             if (button) {
                 button.textContent = closed ? '☰' : '‹';
@@ -4749,6 +4784,18 @@ st.iframe("""
         }
         if (doc.body) installButton();
         else doc.addEventListener('DOMContentLoaded', installButton, { once: true });
+
+        // Mantener el panel acotado aunque Streamlit sustituya sus nodos al reconectar.
+        if (!doc.__bimsSidebarRecoveryObserver && doc.body) {
+            doc.__bimsSidebarRecoveryObserver = new MutationObserver(function() {
+                enforcePanelLayout();
+            });
+            doc.__bimsSidebarRecoveryObserver.observe(doc.body, {
+                childList: true,
+                subtree: true
+            });
+        }
+        enforcePanelLayout();
     } catch (error) {
         console.error('BIMS: no se pudo instalar el control lateral', error);
     }
