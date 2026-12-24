@@ -6409,9 +6409,12 @@ with tab_operativo:
         if df_editor.empty:
             st.success("No hay evaluaciones negativas que requieran seguimiento para los filtros seleccionados.")
             return
-        df_pendientes = df_editor[df_editor["Estado"] != "Completo"].copy()
-        if estado_csat != "Todos":
-            df_pendientes = df_pendientes[df_pendientes["Estado"] == estado_csat].copy()
+        if estado_csat == "Todos":
+            df_pendientes = df_editor[df_editor["Estado"] != "Completo"].copy()
+        elif estado_csat == "No requiere seguimiento":
+            df_pendientes = df_editor.iloc[0:0].copy()
+        else:
+            df_pendientes = df_editor[df_editor["Estado"] == estado_csat].copy()
         if df_pendientes.empty:
             st.success("No hay casos que coincidan con el estado seleccionado.")
             return
