@@ -6153,9 +6153,7 @@ with tab_operativo:
         "id, created_at, updated_at, estado, agente_asignado, por_agente, rating, "
         "fecha_calificacion, feedback, agente_evaluado, etiquetas, motivo_normalizado, "
         "ticket_relacionado, tipo_evaluacion, fecha_reapertura_csat, "
-        "fecha_respuesta_csat, autor_respuesta_csat, cierre_administrativo_csat, "
-        "fecha_cierre_administrativo_csat, cierre_administrativo_csat_por"
-    )
+        "fecha_respuesta_csat, autor_respuesta_csat"
 
     def _consultar_evaluaciones_csat(fecha_inicio_ano_utc, fecha_corte_utc, incluir_recientes):
         registros = []
@@ -6390,11 +6388,8 @@ with tab_operativo:
             resultado = str(seg.get("resultado") or "")
             observaciones = str(seg.get("observaciones") or "")
             aprobado = bool(seg.get("aprobado_supervisor", False))
-            # La marca en conversaciones es la fuente primaria; el seguimiento queda como respaldo.
-            cierre_admin = (
-                bool(row.get("cierre_administrativo_csat", False))
-                or bool(seg.get("cierre_administrativo", False))
-            )
+            # El cierre administrativo se obtiene del registro de seguimiento.
+            cierre_admin = bool(seg.get("cierre_administrativo", False))
             cierre_historico_validado = (
                 resultado == "Cierre administrativo histórico"
                 and aprobado
