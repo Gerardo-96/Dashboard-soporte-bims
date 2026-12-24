@@ -6280,7 +6280,7 @@ with tab_operativo:
                 st.warning(f"No se pudieron actualizar las evidencias recientes de Intercom: {exc}")
             try:
                 res_seg = supabase.table("seguimientos_csat").select(
-                    "conversation_id, agente_responsable, fecha_reapertura, fecha_respuesta, autor_respuesta, resultado, observaciones, aprobado_supervisor"
+                    "conversation_id, agente_responsable, fecha_reapertura, fecha_respuesta, autor_respuesta, resultado, observaciones, aprobado_supervisor, cierre_administrativo, fecha_cierre_administrativo, cierre_administrativo_por"
                 ).in_("conversation_id", ids).execute()
                 mapa_seg = {str(x.get("conversation_id")): x for x in (res_seg.data or [])}
             except Exception as exc:
@@ -6317,7 +6317,10 @@ with tab_operativo:
             resultado = str(seg.get("resultado") or "")
             observaciones = str(seg.get("observaciones") or "")
             aprobado = bool(seg.get("aprobado_supervisor", False))
-            if aprobado and resultado and reapertura and respuesta:
+            cierre_admin = bool(seg.get("cierre_administrativo", False))
+            if cierre_admin:
+                estado = "Cerrado administrativamente"
+            elif aprobado and resultado and reapertura and respuesta:
                 estado = "Completo"
             elif reapertura and respuesta:
                 estado = "Pendiente de revisión" if resultado else "Pendiente de documentación"
@@ -6354,7 +6357,7 @@ with tab_operativo:
             })
 
         df_editor = pd.DataFrame(filas)
-        n_pendientes = int((df_editor["Estado"] != "Completo").sum()) if not df_editor.empty else 0
+        n_pendientes = int((~df_editor["Estado"].isin(["Completo", "Cerrado administrativamente"])).sum()) if not df_editor.empty else 0
         n_atrasados = int((df_editor["Estado"] == "Atrasado").sum()) if not df_editor.empty else 0
         k1, k2, k3, k4, k5, k6 = st.columns(6)
         k1.metric("Evaluaciones", n_total)
@@ -6364,7 +6367,7 @@ with tab_operativo:
         k5.metric("Neutrales", n_neu)
         k6.metric("Positivas", n_pos)
         opciones_resultado = ["", "Se identificó el motivo y se resolvió", "Se identificó el motivo; requiere asistencia adicional", "El cliente no respondió", "El cliente no necesitaba más ayuda", "No fue posible contactar al cliente", "Otro motivo"]
-        estados_disponibles = ["Todos", "Pendiente de reapertura", "Pendiente de respuesta", "Pendiente de documentación", "Pendiente de revisión", "Atrasado", "Completo", "No requiere seguimiento"]
+        estados_disponibles = ["Todos", "Pendiente de reapertura", "Pendiente de respuesta", "Pendiente de documentación", "Pendiente de revisión", "Atrasado", "Completo", "Cerrado administrativamente", "No requiere seguimiento"
         estado_csat = st.selectbox("Estado", estados_disponibles, key="csat_estado")
         if not df_editor.empty:
             df_editor["Fecha evaluación"] = df_editor["Fecha evaluación"].fillna("").astype(str)
@@ -6414,7 +6417,7 @@ with tab_operativo:
             st.success("No hay evaluaciones negativas que requieran seguimiento para los filtros seleccionados.")
             return
         if estado_csat == "Todos":
-            df_pendientes = df_editor[df_editor["Estado"] != "Completo"].copy()
+            df_pendientes = df_editor[~df_editor["Estado"].isin(["Completo", "Cerrado administrativamente"])].copy()
         elif estado_csat == "No requiere seguimiento":
             df_pendientes = df_editor.iloc[0:0].copy()
         else:
