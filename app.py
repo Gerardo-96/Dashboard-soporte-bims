@@ -6147,9 +6147,78 @@ with tab_operativo:
     # Panel integral de evaluaciones CSAT y seguimiento prioritario.
     es_super_usuario = puede_ver_admin
 
+    # Fuente independiente del panel CSAT: historial estable + ventana reciente.
+    # El historial se consulta una vez al día; los últimos 30 días se refrescan cada 5 minutos.
+    COLUMNAS_EVALUACIONES_CSAT = (
+        "id, created_at, updated_at, estado, agente_asignado, por_agente, rating, "
+        "fecha_calificacion, feedback, agente_evaluado, etiquetas, motivo_normalizado, "
+        "ticket_relacionado, tipo_evaluacion, fecha_reapertura_csat, "
+        "fecha_respuesta_csat, autor_respuesta_csat"
+    )
+
+    def _consultar_evaluaciones_csat(fecha_corte_utc, incluir_recientes):
+        registros = []
+        inicio = 0
+        tamano = 1000
+        while True:
+            consulta = (
+                supabase.table("conversaciones")
+                .select(COLUMNAS_EVALUACIONES_CSAT)
+                .not_.is_("rating", "null")
+                .order("id")
+                .range(inicio, inicio + tamano - 1)
+            )
+            if incluir_recientes:
+                consulta = consulta.gte("fecha_calificacion", fecha_corte_utc)
+            else:
+                consulta = consulta.lt("fecha_calificacion", fecha_corte_utc)
+            respuesta = consulta.execute()
+            lote = respuesta.data or []
+            if not lote:
+                break
+            registros.extend(lote)
+            if len(lote) < tamano:
+                break
+            inicio += tamano
+        return registros
+
+    @st.cache_data(ttl=86400, show_spinner=False)
+    def obtener_evaluaciones_csat_historicas(fecha_corte_utc):
+        datos = _consultar_evaluaciones_csat(fecha_corte_utc, False)
+        if not datos:
+            return pd.DataFrame()
+        df = pd.DataFrame(datos).drop_duplicates(subset=["id"], keep="last").copy()
+        return procesar_fechas_df(df)
+
+    @st.cache_data(ttl=300, show_spinner=False)
+    def obtener_evaluaciones_csat_recientes(fecha_corte_utc):
+        datos = _consultar_evaluaciones_csat(fecha_corte_utc, True)
+        if not datos:
+            return pd.DataFrame()
+        df = pd.DataFrame(datos).drop_duplicates(subset=["id"], keep="last").copy()
+        return procesar_fechas_df(df)
+
+    def obtener_evaluaciones_csat_actualizadas():
+        corte = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        df_historico = obtener_evaluaciones_csat_historicas(corte)
+        df_reciente = obtener_evaluaciones_csat_recientes(corte)
+        partes = [df for df in (df_reciente, df_historico) if not df.empty]
+        if not partes:
+            return pd.DataFrame()
+        return pd.concat(partes, ignore_index=True).drop_duplicates(subset=["id"], keep="first").copy()
+
+    def invalidar_cache_evaluaciones_csat():
+        obtener_evaluaciones_csat_historicas.clear()
+        obtener_evaluaciones_csat_recientes.clear()
+
     @st.fragment
     def render_csat_negative_editor(df_all, f_desde_v, f_hasta_v, usar_filtro_hora, hora_inicio, hora_fin, es_super_usuario):
         st.markdown("### Evaluaciones CSAT")
+        try:
+            df_all = obtener_evaluaciones_csat_actualizadas()
+        except Exception as exc:
+            st.error(f"No se pudieron actualizar las evaluaciones desde Supabase: {exc}")
+            return
         if df_all.empty or "rating" not in df_all.columns:
             st.info("No hay evaluaciones disponibles.")
             return
@@ -6347,7 +6416,7 @@ with tab_operativo:
         df_editor = pd.DataFrame(filas)
         n_pendientes = int((~df_editor["Estado"].isin(["Completo", "Cerrado administrativamente"])).sum()) if not df_editor.empty else 0
         n_atrasados = int((df_editor["Estado"] == "Atrasado").sum()) if not df_editor.empty else 0
-        k1, k2, k3, k4, k5, k6, kf = st.columns([1, 1, 1, 1, 1, 1, 0.85])
+        k1, k2, k3, k4, k5, k6, kf, kr = st.columns([1, 1, 1, 1, 1, 1, 0.9, 0.9])
         k1.metric("Evaluaciones", n_total)
         k2.metric("Negativas", n_neg)
         k3.metric("Pendientes", n_pendientes)
@@ -6356,6 +6425,9 @@ with tab_operativo:
         k6.metric("Positivas", n_pos)
         if kf.button("⚙️ Filtros", key="abrir_modal_filtros_csat_btn", use_container_width=True):
             st.session_state["csat_modal_abierto"] = True
+        if kr.button("↻ Actualizar", key="actualizar_evaluaciones_csat_btn", use_container_width=True):
+            invalidar_cache_evaluaciones_csat()
+            st.rerun()
 
         if st.session_state.get("csat_modal_abierto", False):
             @st.dialog("Filtros de evaluaciones CSAT", width="large")
