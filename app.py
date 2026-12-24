@@ -6150,7 +6150,6 @@ with tab_operativo:
     @st.fragment
     def render_csat_negative_editor(df_all, f_desde_v, f_hasta_v, usar_filtro_hora, hora_inicio, hora_fin, es_super_usuario):
         st.markdown("### Seguimiento de evaluaciones negativas")
-        st.caption("Casos de 1 y 2 estrellas. Se comprueba reapertura y respuesta humana posterior; el agente documenta el resultado y el supervisor valida el cierre.")
         if df_all.empty or "rating" not in df_all.columns:
             st.info("No hay evaluaciones disponibles.")
             return
@@ -6170,6 +6169,16 @@ with tab_operativo:
         df_neg["id_str"] = df_neg["id"].astype(str).str.strip()
         df_neg["intercom_url"] = df_neg["id_str"].apply(lambda x: f"https://app.intercom.io/a/apps/{INTERCOM_APP_ID}/inbox/inbox/all/conversations/{x}")
         ids = df_neg["id_str"].tolist()
+        # Consulta puntual sin caché para no mostrar evidencias históricas desactualizadas.
+        try:
+            res_conv_actual = supabase.table("conversaciones").select(
+                "id, fecha_reapertura_csat, fecha_respuesta_csat, autor_respuesta_csat, agente_asignado"
+            ).in_("id", ids).execute()
+            mapa_conv_actual = {str(x.get("id")): x for x in (res_conv_actual.data or [])}
+        except Exception as exc:
+            st.warning(f"No se pudieron actualizar las evidencias recientes de Intercom: {exc}")
+            mapa_conv_actual = {}
+
         try:
             res_seg = supabase.table("seguimientos_csat").select(
                 "conversation_id, agente_responsable, fecha_reapertura, fecha_respuesta, autor_respuesta, resultado, observaciones, aprobado_supervisor"
@@ -6192,6 +6201,7 @@ with tab_operativo:
         for _, row in df_neg.iterrows():
             chat_id = str(row.get("id_str") or "")
             seg = mapa_seg.get(chat_id, {})
+            conv_actual = mapa_conv_actual.get(chat_id, {})
             fecha_calif = pd.to_datetime(row.get("fecha_calificacion"), errors="coerce", utc=True)
             fecha_limite_txt = ""
             if pd.notna(fecha_calif):
@@ -6202,9 +6212,9 @@ with tab_operativo:
                         break
                 fecha_limite_txt = fecha_limite.strftime("%d/%m/%Y")
 
-            reapertura = seg.get("fecha_reapertura") or row.get("fecha_reapertura_csat") or ""
-            respuesta = seg.get("fecha_respuesta") or row.get("fecha_respuesta_csat") or ""
-            agente = str(seg.get("agente_responsable") or row.get("agente_asignado") or "Sin asignar").strip()
+            reapertura = seg.get("fecha_reapertura") or conv_actual.get("fecha_reapertura_csat") or row.get("fecha_reapertura_csat") or ""
+            respuesta = seg.get("fecha_respuesta") or conv_actual.get("fecha_respuesta_csat") or row.get("fecha_respuesta_csat") or ""
+            agente = str(seg.get("agente_responsable") or conv_actual.get("agente_asignado") or row.get("agente_asignado") or "Sin asignar").strip()
             resultado = str(seg.get("resultado") or "")
             observaciones = str(seg.get("observaciones") or "")
             aprobado = bool(seg.get("aprobado_supervisor", False))
@@ -6235,7 +6245,7 @@ with tab_operativo:
                 "Fecha límite": fecha_limite_txt,
                 "Reapertura detectada": reapertura,
                 "Respuesta posterior": respuesta,
-                "Respondió": seg.get("autor_respuesta") or row.get("autor_respuesta_csat") or "",
+                "Respondió": seg.get("autor_respuesta") or conv_actual.get("autor_respuesta_csat") or row.get("autor_respuesta_csat") or "",
                 "Estado": estado,
                 "Resultado": resultado,
                 "Observaciones": observaciones,
@@ -6264,7 +6274,6 @@ with tab_operativo:
             "Cierre supervisor": st.column_config.CheckboxColumn(disabled=not es_super_usuario),
         }
 
-        st.caption("Plazo: siguiente día hábil de lunes a viernes, excluyendo feriados configurados. Los sábados no cuentan.")
         with st.form("form_seguimiento_csat", clear_on_submit=False):
             st.data_editor(df_editor, column_config=config, hide_index=True, use_container_width=True, key="editor_seguimiento_csat")
             guardar = st.form_submit_button("Guardar seguimiento", use_container_width=True)
