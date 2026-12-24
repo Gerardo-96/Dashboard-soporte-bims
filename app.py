@@ -6392,6 +6392,17 @@ with tab_operativo:
 
             reapertura = seg.get("fecha_reapertura") or conv_actual.get("fecha_reapertura_csat") or row.get("fecha_reapertura_csat") or ""
             respuesta = seg.get("fecha_respuesta") or conv_actual.get("fecha_respuesta_csat") or row.get("fecha_respuesta_csat") or ""
+
+            def _formatear_fecha_evidencia_csat(valor):
+                if not valor:
+                    return ""
+                fecha = pd.to_datetime(valor, errors="coerce", utc=True)
+                if pd.isna(fecha):
+                    return str(valor)
+                return fecha.tz_convert("America/Asuncion").strftime("%d/%m/%Y %H:%M")
+
+            reapertura_fmt = _formatear_fecha_evidencia_csat(reapertura)
+            respuesta_fmt = _formatear_fecha_evidencia_csat(respuesta)
             agente = str(seg.get("agente_responsable") or conv_actual.get("agente_asignado") or row.get("agente_asignado") or "Sin asignar").strip()
             resultado = str(seg.get("resultado") or "")
             observaciones = str(seg.get("observaciones") or "")
@@ -6435,8 +6446,8 @@ with tab_operativo:
                 "Motivo normalizado": row.get("motivo_normalizado") or "Sin categorizar",
                 "Ticket relacionado": row.get("ticket_relacionado") or "",
                 "Fecha límite": fecha_limite_txt,
-                "Reapertura detectada": reapertura,
-                "Respuesta posterior": respuesta,
+                "Reapertura detectada": reapertura_fmt,
+                "Respuesta posterior": respuesta_fmt,
                 "Respondió": seg.get("autor_respuesta") or conv_actual.get("autor_respuesta_csat") or row.get("autor_respuesta_csat") or "",
                 "Estado": estado,
                 "Resultado": resultado,
