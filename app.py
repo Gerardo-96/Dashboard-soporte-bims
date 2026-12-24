@@ -4788,7 +4788,7 @@ st.iframe("""
 
         // Mantener el panel acotado aunque Streamlit sustituya sus nodos al reconectar.
         if (!doc.__bimsSidebarRecoveryObserver && doc.body) {
-            doc.__bimsSidebarRecoveryObserver = new MutationObserver(function() {
+            doc.__bimsSidebarRecoveryObserver = new window.parent.MutationObserver(function() {
                 enforcePanelLayout();
             });
             doc.__bimsSidebarRecoveryObserver.observe(doc.body, {
