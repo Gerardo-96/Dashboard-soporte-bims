@@ -6199,7 +6199,7 @@ with tab_operativo:
         return procesar_fechas_df(df)
 
     def obtener_evaluaciones_csat_actualizadas():
-        corte = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        corte = (datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
         df_historico = obtener_evaluaciones_csat_historicas(corte)
         df_reciente = obtener_evaluaciones_csat_recientes(corte)
         partes = [df for df in (df_reciente, df_historico) if not df.empty]
