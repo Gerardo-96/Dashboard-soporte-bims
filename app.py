@@ -6395,7 +6395,15 @@ with tab_operativo:
                 bool(row.get("cierre_administrativo_csat", False))
                 or bool(seg.get("cierre_administrativo", False))
             )
-            if cierre_admin:
+            cierre_historico_validado = (
+                resultado == "Cierre administrativo histórico"
+                and aprobado
+                and bool(seg.get("fecha_cierre_supervisor"))
+            )
+            if cierre_historico_validado:
+                # Cierre administrativo validado: no afirma reapertura ni respuesta real.
+                estado = "Completo"
+            elif cierre_admin:
                 estado = "Cerrado administrativamente"
             elif aprobado and resultado and reapertura and respuesta:
                 estado = "Completo"
