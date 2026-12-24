@@ -6270,22 +6270,13 @@ with tab_operativo:
 
         desde_csat, hasta_csat = hoy_csat, hoy_csat
         if periodo_csat == "Ayer":
+            desde_csat = hasta_csat = hoy_csat - timedelta(days=1)
         elif periodo_csat == "Esta semana":
-        if periodo_csat == "Esta semana":
             desde_csat = hoy_csat - timedelta(days=hoy_csat.weekday())
-            hasta_csat = desde_csat + timedelta(days=6)
-        elif periodo_csat == "Semana anterior":
-            hasta_csat = hoy_csat - timedelta(days=hoy_csat.weekday() + 1)
-            desde_csat = hasta_csat - timedelta(days=6)
         elif periodo_csat == "Este mes":
             desde_csat = hoy_csat.replace(day=1)
-            hasta_csat = hoy_csat
-        elif periodo_csat == "Este mes":
-            desde_csat = hoy_csat.replace(day=1)
-            hasta_csat = hoy_csat
         elif periodo_csat == "Este año":
             desde_csat = hoy_csat.replace(month=1, day=1)
-            hasta_csat = hoy_csat
         if desde_csat is not None and hasta_csat is not None:
             df_eval = df_eval[
                 df_eval["_fecha_eval"].notna()
@@ -6467,9 +6458,6 @@ with tab_operativo:
                     origen_sel = c2.selectbox("Origen", ["Todos"] + origenes_modal, index=(["Todos"] + origenes_modal).index(filtros_csat.get("origen", "Todos")) if filtros_csat.get("origen", "Todos") in (["Todos"] + origenes_modal) else 0, key="csat_modal_origen")
                     estado_sel = c3.selectbox("Estado", estados_modal, index=estados_modal.index(filtros_csat.get("estado", "Todos")) if filtros_csat.get("estado", "Todos") in estados_modal else 0, key="csat_modal_estado")
                     rango_sel = filtros_csat.get("rango", (f_desde_v, f_hasta_v))
-                    if periodo_sel == "Personalizado":
-                        with c2:
-                            rango_sel = st.date_input("Rango de fechas", value=rango_sel, key="csat_modal_rango")
                     b1, b2 = st.columns(2)
                     aplicar_modal = b1.form_submit_button("Aplicar filtros", use_container_width=True, type="primary")
                     limpiar_modal = b2.form_submit_button("Limpiar datos", use_container_width=True)
