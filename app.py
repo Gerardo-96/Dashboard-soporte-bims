@@ -6277,6 +6277,15 @@ with tab_operativo:
             desde_csat = hoy_csat.replace(day=1)
         elif periodo_csat == "Este año":
             desde_csat = hoy_csat.replace(month=1, day=1)
+        elif periodo_csat == "Personalizado":
+            rango_guardado = filtros_csat.get("rango")
+            if isinstance(rango_guardado, (tuple, list)) and len(rango_guardado) >= 1:
+                desde_csat = rango_guardado[0]
+                hasta_csat = rango_guardado[1] if len(rango_guardado) > 1 else rango_guardado[0]
+            else:
+                desde_csat = hasta_csat = hoy_csat
+            if desde_csat > hasta_csat:
+                desde_csat, hasta_csat = hasta_csat, desde_csat
         if desde_csat is not None and hasta_csat is not None:
             df_eval = df_eval[
                 df_eval["_fecha_eval"].notna()
@@ -6448,7 +6457,7 @@ with tab_operativo:
                 with st.form("form_filtros_csat"):
                     c1, c2, c3 = st.columns(3)
                     opciones_vista = ["Pendientes de seguimiento", "Todas las evaluaciones"]
-                    opciones_periodo = ["Hoy", "Ayer", "Esta semana", "Este mes", "Este año"]
+                    opciones_periodo = ["Hoy", "Ayer", "Esta semana", "Este mes", "Este año", "Personalizado"]
                     opciones_tipo = ["Todas", "Negativas (1–2)", "Neutrales (3)", "Positivas (4–5)"]
                     estados_modal = ["Todos", "Pendiente de reapertura", "Pendiente de respuesta", "Pendiente de documentación", "Pendiente de revisión", "Atrasado", "Completo", "Cerrado administrativamente", "No requiere seguimiento"]
                     vista_sel = c1.selectbox("Vista", opciones_vista, index=opciones_vista.index(filtros_csat.get("vista", opciones_vista[0])), key="csat_modal_vista")
@@ -6457,7 +6466,29 @@ with tab_operativo:
                     agente_sel = c1.selectbox("Agente responsable", ["Todos"] + agentes_opciones_modal, index=(["Todos"] + agentes_opciones_modal).index(filtros_csat.get("agente", "Todos")) if filtros_csat.get("agente", "Todos") in (["Todos"] + agentes_opciones_modal) else 0, key="csat_modal_agente")
                     origen_sel = c2.selectbox("Origen", ["Todos"] + origenes_modal, index=(["Todos"] + origenes_modal).index(filtros_csat.get("origen", "Todos")) if filtros_csat.get("origen", "Todos") in (["Todos"] + origenes_modal) else 0, key="csat_modal_origen")
                     estado_sel = c3.selectbox("Estado", estados_modal, index=estados_modal.index(filtros_csat.get("estado", "Todos")) if filtros_csat.get("estado", "Todos") in estados_modal else 0, key="csat_modal_estado")
-                    rango_sel = filtros_csat.get("rango", (f_desde_v, f_hasta_v))
+                    rango_guardado = filtros_csat.get("rango", (hoy_csat, hoy_csat))
+                    if not isinstance(rango_guardado, (tuple, list)) or len(rango_guardado) == 0:
+                        rango_guardado = (hoy_csat, hoy_csat)
+                    elif len(rango_guardado) == 1:
+                        rango_guardado = (rango_guardado[0], rango_guardado[0])
+                    if periodo_sel == "Personalizado":
+                        rango_seleccionado = st.date_input(
+                            "Desde / hasta",
+                            value=(rango_guardado[0], rango_guardado[1]),
+                            max_value=hoy_csat,
+                            key="csat_modal_rango_personalizado",
+                            format="DD/MM/YYYY",
+                            help="Selecciona la fecha inicial y final de las evaluaciones."
+                        )
+                        if isinstance(rango_seleccionado, (tuple, list)) and len(rango_seleccionado) >= 1:
+                            rango_sel = (
+                                rango_seleccionado[0],
+                                rango_seleccionado[1] if len(rango_seleccionado) > 1 else rango_seleccionado[0]
+                            )
+                        else:
+                            rango_sel = rango_guardado
+                    else:
+                        rango_sel = rango_guardado
                     b1, b2 = st.columns(2)
                     aplicar_modal = b1.form_submit_button("Aplicar filtros", use_container_width=True, type="primary")
                     limpiar_modal = b2.form_submit_button("Limpiar datos", use_container_width=True)
