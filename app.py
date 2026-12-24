@@ -6242,14 +6242,6 @@ with tab_operativo:
             else:
                 df_eval = df_eval[~tipo_origen.isin(["bot", "humano"])].copy()
 
-        if df_eval.empty:
-            st.info("No hay evaluaciones para los filtros seleccionados.")
-            return
-
-        if df_eval.empty:
-            st.info("No hay evaluaciones para los filtros seleccionados.")
-            return
-
         conteo_rating = df_eval["rating_num"]
         n_neg = int(conteo_rating.isin([1, 2]).sum())
         n_neu = int((conteo_rating == 3).sum())
@@ -6390,7 +6382,7 @@ with tab_operativo:
                 if limpiar_modal:
                     st.session_state["csat_filtros_aplicados"] = filtros_default.copy()
                     st.session_state["csat_modal_abierto"] = False
-                    st.rerun(scope="fragment")
+                    st.rerun()
                 elif aplicar_modal:
                     st.session_state["csat_filtros_aplicados"] = {
                         "vista": vista_sel, "periodo": periodo_sel, "tipo": tipo_sel,
@@ -6398,7 +6390,7 @@ with tab_operativo:
                         "rango": rango_sel
                     }
                     st.session_state["csat_modal_abierto"] = False
-                    st.rerun(scope="fragment")
+                    st.rerun()
             dialogo_filtros_csat()
         opciones_resultado = ["", "Se identificó el motivo y se resolvió", "Se identificó el motivo; requiere asistencia adicional", "El cliente no respondió", "El cliente no necesitaba más ayuda", "No fue posible contactar al cliente", "Otro motivo"]
         if not df_editor.empty:
