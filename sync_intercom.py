@@ -522,6 +522,7 @@ def sincronizar_intercom(dias=None, fecha_desde=None, fecha_hasta=None, progress
             ts_reapertura_csat = None
             ts_respuesta_csat = None
             autor_respuesta_csat = None
+            respuestas_humanas_posteriores = []
             if ts_rating:
                 for part in parts:
                     try:
@@ -534,13 +535,30 @@ def sincronizar_intercom(dias=None, fecha_desde=None, fecha_hasta=None, progress
                     author_type = str(author_part.get("type") or "").lower()
                     author_name = str(author_part.get("name") or "").strip()
                     es_ai = bool(author_part.get("from_ai_agent") or author_part.get("is_ai_answer"))
-                    if part.get("part_type") in ("open", "note_and_reopen") and author_type in ("admin", "user_admin") and not es_ai:
+                    es_agente_humano = author_type in ("admin", "user_admin") and not es_ai
+                    part_type = str(part.get("part_type") or "").lower()
+                    if part_type in ("open", "note_and_reopen") and es_agente_humano:
                         if ts_reapertura_csat is None or ts_part < ts_reapertura_csat:
                             ts_reapertura_csat = ts_part
-                    if part.get("part_type") == "comment" and author_type in ("admin", "user_admin") and not es_ai:
-                        if ts_respuesta_csat is None or ts_part < ts_respuesta_csat:
-                            ts_respuesta_csat = ts_part
-                            autor_respuesta_csat = author_name or "Agente humano"
+
+                    # Intercom puede representar un mensaje que reabre el chat como
+                    # part_type="open" (con body), no como "comment". Contarlo como
+                    # respuesta humana solo si contiene texto; un evento open vacío
+                    # acredita reapertura, pero no una respuesta al cliente.
+                    body_part = str(part.get("body") or "").strip()
+                    es_mensaje_visible = bool(body_part) and part_type in ("comment", "open", "note_and_reopen")
+                    if es_agente_humano and es_mensaje_visible:
+                        respuestas_humanas_posteriores.append((ts_part, author_name or "Agente humano"))
+
+                # La respuesta válida debe ser posterior a la reapertura, no basta
+                # con que sea posterior a la evaluación.
+                if ts_reapertura_csat is not None:
+                    respuestas_validas = [
+                        item for item in respuestas_humanas_posteriores
+                        if item[0] >= ts_reapertura_csat
+                    ]
+                    if respuestas_validas:
+                        ts_respuesta_csat, autor_respuesta_csat = min(respuestas_validas, key=lambda item: item[0])
 
             fecha_reapertura_csat = datetime.fromtimestamp(ts_reapertura_csat, tz=tz_local).isoformat() if ts_reapertura_csat else None
             fecha_respuesta_csat = datetime.fromtimestamp(ts_respuesta_csat, tz=tz_local).isoformat() if ts_respuesta_csat else None
