@@ -6259,11 +6259,6 @@ with tab_operativo:
         n_neu = int((conteo_rating == 3).sum())
         n_pos = int(conteo_rating.isin([4, 5]).sum())
         n_total = len(df_eval)
-        k1, k2, k3, k4 = st.columns(4)
-        k1.metric("Evaluaciones", n_total)
-        k2.metric("Negativas", n_neg)
-        k3.metric("Neutrales", n_neu)
-        k4.metric("Positivas", n_pos)
 
         # El seguimiento se consulta solo para evaluaciones negativas; las demás no generan tareas.
         df_neg = df_eval[df_eval["rating_num"].isin([1, 2])].copy()
@@ -6359,6 +6354,15 @@ with tab_operativo:
             })
 
         df_editor = pd.DataFrame(filas)
+        n_pendientes = int((df_editor["Estado"] != "Completo").sum()) if not df_editor.empty else 0
+        n_atrasados = int((df_editor["Estado"] == "Atrasado").sum()) if not df_editor.empty else 0
+        k1, k2, k3, k4, k5, k6 = st.columns(6)
+        k1.metric("Evaluaciones", n_total)
+        k2.metric("Negativas", n_neg)
+        k3.metric("Pendientes", n_pendientes)
+        k4.metric("Atrasadas", n_atrasados)
+        k5.metric("Neutrales", n_neu)
+        k6.metric("Positivas", n_pos)
         opciones_resultado = ["", "Se identificó el motivo y se resolvió", "Se identificó el motivo; requiere asistencia adicional", "El cliente no respondió", "El cliente no necesitaba más ayuda", "No fue posible contactar al cliente", "Otro motivo"]
         estados_disponibles = ["Todos", "Pendiente de reapertura", "Pendiente de respuesta", "Pendiente de documentación", "Pendiente de revisión", "Atrasado", "Completo", "No requiere seguimiento"]
         estado_csat = st.selectbox("Estado", estados_disponibles, key="csat_estado")
