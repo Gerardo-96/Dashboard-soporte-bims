@@ -36,6 +36,10 @@ ON public.seguimientos_csat (agente_responsable);
 CREATE INDEX IF NOT EXISTS idx_seguimientos_csat_fecha
 ON public.seguimientos_csat (fecha_calificacion DESC);
 
+-- El Dashboard utiliza la clave de servicio en el servidor; no exponer esta tabla
+-- mediante la clave pública/anon.
+ALTER TABLE public.seguimientos_csat ENABLE ROW LEVEL SECURITY;
+
 -- Semilla de los casos negativos ya sincronizados. No pisa registros existentes.
 INSERT INTO public.seguimientos_csat (conversation_id, agente_responsable, fecha_calificacion)
 SELECT
