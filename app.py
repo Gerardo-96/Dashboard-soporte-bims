@@ -6453,7 +6453,11 @@ with tab_operativo:
         k2.metric("Negativas", n_neg)
         k3.metric("Pendientes", n_pendientes)
         k4.metric("Atrasadas", n_atrasados)
-        k5.metric("Cerrados", n_cerrados)
+        k5.metric(
+            "Cerrados",
+            n_cerrados,
+            help="Cuenta evaluaciones completas o cerradas administrativamente dentro del período seleccionado. Para ver los cierres históricos, seleccioná «Este año»."
+        )
         k6.metric("Neutrales", n_neu)
         k7.metric("Positivas", n_pos)
         with kf.popover("⚙️ Filtros", use_container_width=True):
