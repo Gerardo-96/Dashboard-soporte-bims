@@ -4741,6 +4741,7 @@ st.iframe("""
 
             function syncButton() {
                 const open = root.classList.contains('bims-sidebar-open');
+                enforcePanelLayout();
                 button.textContent = open ? '‹' : '☰';
                 button.setAttribute('aria-expanded', String(open));
             }
