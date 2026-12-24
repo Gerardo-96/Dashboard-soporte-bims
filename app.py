@@ -6154,6 +6154,7 @@ with tab_operativo:
         "fecha_calificacion, feedback, agente_evaluado, etiquetas, motivo_normalizado, "
         "ticket_relacionado, tipo_evaluacion, fecha_reapertura_csat, "
         "fecha_respuesta_csat, autor_respuesta_csat"
+    )
 
     def _consultar_evaluaciones_csat(fecha_inicio_ano_utc, fecha_corte_utc, incluir_recientes):
         registros = []
