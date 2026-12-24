@@ -14,6 +14,7 @@ SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "")
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 ACCESS_TOKEN = os.environ.get("INTERCOM_ACCESS_TOKEN", "") or os.environ.get("INTERCOM_TOKEN", "")
+CSAT_DEBUG_CONVERSATION_ID = str(os.environ.get("CSAT_DEBUG_CONVERSATION_ID", "")).strip()
 
 tz_local = timezone(timedelta(hours=-3))
 
@@ -52,11 +53,14 @@ def get_conversation_detail(conv_id):
     """Obtiene el detalle individual completo de una conversación para asegurar rating y estadísticas."""
     url = f"https://api.intercom.io/conversations/{conv_id}"
     try:
-        r = requests.get(url, headers=headers)
+        r = requests.get(url, headers=headers, timeout=30)
         if r.status_code == 200:
             return r.json()
-    except Exception:
-        pass
+        if conv_id == CSAT_DEBUG_CONVERSATION_ID:
+            print(f"[CSAT DEBUG] Intercom detail HTTP {r.status_code}: {r.text[:1000]}")
+    except Exception as e:
+        if conv_id == CSAT_DEBUG_CONVERSATION_ID:
+            print(f"[CSAT DEBUG] Error obteniendo detalle: {type(e).__name__}: {e}")
     return None
 
 def get_attr(contact, key):
@@ -223,7 +227,18 @@ def sincronizar_intercom(dias=None, fecha_desde=None, fecha_hasta=None, progress
                 continue
 
             conv_id = str(conv_summary.get("id"))
-            conv = get_conversation_detail(conv_id) or conv_summary
+            conv_detail = get_conversation_detail(conv_id)
+            conv = conv_detail or conv_summary
+            if conv_id == CSAT_DEBUG_CONVERSATION_ID:
+                cp = conv.get("conversation_parts") or {}
+                cp_list = cp.get("conversation_parts", []) if isinstance(cp, dict) else []
+                print(
+                    f"[CSAT DEBUG] detalle_completo={conv_detail is not None}; "
+                    f"summary_parts={len((conv_summary.get('conversation_parts') or {}).get('conversation_parts', []))}; "
+                    f"detail_parts={len(cp_list)}; "
+                    f"rating_en_detalle={bool(conv.get('conversation_rating'))}; "
+                    f"updated_at={conv.get('updated_at')}"
+                )
 
             # Re-validación con el objeto completo
             updated_at_detail = conv.get("updated_at") or updated_at_orig
@@ -529,6 +544,28 @@ def sincronizar_intercom(dias=None, fecha_desde=None, fecha_hasta=None, progress
 
             fecha_reapertura_csat = datetime.fromtimestamp(ts_reapertura_csat, tz=tz_local).isoformat() if ts_reapertura_csat else None
             fecha_respuesta_csat = datetime.fromtimestamp(ts_respuesta_csat, tz=tz_local).isoformat() if ts_respuesta_csat else None
+
+            if conv_id == CSAT_DEBUG_CONVERSATION_ID:
+                print(
+                    f"[CSAT DEBUG] rating={rating}; ts_rating={ts_rating}; "
+                    f"partes={len(parts)}; ts_reapertura={ts_reapertura_csat}; "
+                    f"fecha_reapertura={fecha_reapertura_csat}; "
+                    f"ts_respuesta={ts_respuesta_csat}"
+                )
+                for p in parts:
+                    try:
+                        p_ts = int(p.get("created_at") or 0)
+                    except (TypeError, ValueError):
+                        continue
+                    if p_ts > int(ts_rating or 0):
+                        p_author = p.get("author") or {}
+                        print(
+                            f"[CSAT DEBUG] parte posterior: type={p.get('part_type')}; "
+                            f"created_at={p_ts}; author_type={p_author.get('type')}; "
+                            f"author={p_author.get('name')}; "
+                            f"from_ai={p_author.get('from_ai_agent')}; "
+                            f"is_ai={p_author.get('is_ai_answer')}"
+                        )
 
             # =========================================================================
             # 6. ETIQUETAS Y METADATOS
