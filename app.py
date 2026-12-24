@@ -6367,7 +6367,7 @@ with tab_operativo:
         k5.metric("Neutrales", n_neu)
         k6.metric("Positivas", n_pos)
         opciones_resultado = ["", "Se identificó el motivo y se resolvió", "Se identificó el motivo; requiere asistencia adicional", "El cliente no respondió", "El cliente no necesitaba más ayuda", "No fue posible contactar al cliente", "Otro motivo"]
-        estados_disponibles = ["Todos", "Pendiente de reapertura", "Pendiente de respuesta", "Pendiente de documentación", "Pendiente de revisión", "Atrasado", "Completo", "Cerrado administrativamente", "No requiere seguimiento"
+        estados_disponibles = ["Todos", "Pendiente de reapertura", "Pendiente de respuesta", "Pendiente de documentación", "Pendiente de revisión", "Atrasado", "Completo", "Cerrado administrativamente", "No requiere seguimiento"]
         estado_csat = st.selectbox("Estado", estados_disponibles, key="csat_estado")
         if not df_editor.empty:
             df_editor["Fecha evaluación"] = df_editor["Fecha evaluación"].fillna("").astype(str)
