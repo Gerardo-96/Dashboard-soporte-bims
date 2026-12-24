@@ -20,7 +20,8 @@ tz_local = timezone(timedelta(hours=-3))
 headers = {
     "Authorization": f"Bearer {ACCESS_TOKEN}",
     "Accept": "application/json",
-    "Content-Type": "application/json"
+    "Content-Type": "application/json",
+    "Intercom-Version": "2.15"
 }
 
 contact_cache = {}
@@ -458,25 +459,47 @@ def sincronizar_intercom(dias=None, fecha_desde=None, fecha_hasta=None, progress
             # =========================================================================
             rating_data = conv.get("conversation_rating") or conv_summary.get("conversation_rating") or {}
             teammate_data = rating_data.get("teammate") or {}
-            rating_type = teammate_data.get("type")
+            rating_type = str(teammate_data.get("type") or "").strip().lower()
+            ai_agent_data = conv.get("ai_agent") or conv_summary.get("ai_agent") or {}
 
-            if rating_type == "admin":
-                rating = rating_data.get("rating")
-                calificacion = str(rating) if rating is not None else ""
+            # Intercom separa CSAT humano (conversation_rating) de CSAT de Fin
+            # (ai_agent). Antes solo se aceptaba teammate.type == "admin", por lo
+            # que las evaluaciones de Fin nunca se guardaban en Supabase.
+            human_rating = rating_data.get("rating")
+            ai_rating = ai_agent_data.get("rating")
+            tipo_evaluacion = None
+            ts_rating = None
+
+            if human_rating is not None and rating_type == "admin":
+                rating = human_rating
+                tipo_evaluacion = "humano"
                 feedback = rating_data.get("remark") or ""
-                cx_explanation = rating_data.get("remark") or ""
                 ts_rating = rating_data.get("created_at")
-                fecha_calificacion_iso = datetime.fromtimestamp(ts_rating, tz=tz_local).isoformat() if ts_rating else None
+                teaser_admin = rating_data.get("teaser", {}).get("admin", {}) if isinstance(rating_data.get("teaser"), dict) else {}
+                admin_eval_id = str(teaser_admin.get("id", "")).strip() if teaser_admin else str(teammate_data.get("id", "")).strip()
+                agente_evaluado = agentes_dict.get(admin_eval_id, agente)
+            elif ai_rating is not None:
+                rating = ai_rating
+                tipo_evaluacion = "bot"
+                feedback = ai_agent_data.get("rating_remark") or ""
+                ts_rating = ai_agent_data.get("created_at")
+                agente_evaluado = ai_agent_data.get("source_title") or "Fin AI Agent"
+            elif human_rating is not None:
+                # Conserva calificaciones válidas aunque Intercom no devuelva el
+                # tipo del teammate; se identifican como origen no determinado.
+                rating = human_rating
+                tipo_evaluacion = "otro"
+                feedback = rating_data.get("remark") or ""
+                ts_rating = rating_data.get("created_at")
+                agente_evaluado = agente
             else:
                 rating = None
-                calificacion = ""
                 feedback = ""
-                cx_explanation = ""
-                fecha_calificacion_iso = None
+                agente_evaluado = agente
 
-            teaser_admin = rating_data.get("teaser", {}).get("admin", {}) if isinstance(rating_data.get("teaser"), dict) else {}
-            admin_eval_id = str(teaser_admin.get("id", "")).strip() if teaser_admin else ""
-            agente_evaluado = agentes_dict.get(admin_eval_id, agente)
+            calificacion = str(rating) if rating is not None else ""
+            cx_explanation = feedback
+            fecha_calificacion_iso = datetime.fromtimestamp(ts_rating, tz=tz_local).isoformat() if ts_rating else None
 
             # =========================================================================
             # 6. ETIQUETAS Y METADATOS
@@ -523,6 +546,7 @@ def sincronizar_intercom(dias=None, fecha_desde=None, fecha_hasta=None, progress
                 "rating": rating,
                 "feedback": feedback,
                 "fecha_calificacion": fecha_calificacion_iso,
+                "tipo_evaluacion": tipo_evaluacion,
                 "agente_evaluado": agente_evaluado,
                 "cx_score_explanation": cx_explanation,
                 "fecha_cierre": fecha_cierre.isoformat() if fecha_cierre else None,
