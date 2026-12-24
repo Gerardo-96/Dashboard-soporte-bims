@@ -6144,50 +6144,154 @@ with tab_operativo:
 
     render_csat_evolution(df_csat_global, now_date)
 
-    # Seguimiento de CSAT negativo: reutiliza motivo/ticket de conversaciones.
+    # Panel integral de evaluaciones CSAT y seguimiento prioritario.
     es_super_usuario = puede_ver_admin
 
     @st.fragment
     def render_csat_negative_editor(df_all, f_desde_v, f_hasta_v, usar_filtro_hora, hora_inicio, hora_fin, es_super_usuario):
-        st.markdown("### Seguimiento de evaluaciones negativas")
+        st.markdown("### Evaluaciones CSAT")
         if df_all.empty or "rating" not in df_all.columns:
             st.info("No hay evaluaciones disponibles.")
             return
 
-        df_neg = df_all.copy()
-        df_neg["rating_num"] = pd.to_numeric(df_neg["rating"], errors="coerce")
-        df_neg = df_neg[df_neg["rating_num"].isin([1, 2])].copy()
-        if "fecha_calificacion_solo" in df_neg.columns:
-            df_neg = df_neg[(df_neg["fecha_calificacion_solo"] >= f_desde_v) & (df_neg["fecha_calificacion_solo"] <= f_hasta_v)].copy()
-        if usar_filtro_hora and not df_neg.empty and "fecha_calificacion_dt" in df_neg.columns:
-            horas = df_neg["fecha_calificacion_dt"].dt.time
-            df_neg = df_neg[(horas >= hora_inicio) & (horas <= hora_fin)].copy()
+        df_eval = df_all.copy()
+        df_eval["rating_num"] = pd.to_numeric(df_eval["rating"], errors="coerce")
+        df_eval = df_eval[df_eval["rating_num"].isin([1, 2, 3, 4, 5])].copy()
+        if df_eval.empty:
+            st.info("No hay evaluaciones registradas.")
+            return
+
+        # La fecha que gobierna los filtros es la fecha real de calificación, no la creación del chat.
+        df_eval["_fecha_eval"] = pd.to_datetime(
+            df_eval.get("fecha_calificacion_solo", df_eval.get("fecha_calificacion")),
+            errors="coerce"
+        ).dt.date
+        hoy_csat = obtener_fecha_local_hoy()
+        col_vista, col_periodo, col_tipo = st.columns([1.35, 1.15, 1])
+        vista_csat = col_vista.selectbox(
+            "Vista", ["Pendientes de seguimiento", "Todas las evaluaciones"],
+            index=0, key="csat_vista"
+        )
+        periodo_csat = col_periodo.selectbox(
+            "Período", ["Todo el historial disponible", "Esta semana", "Semana anterior", "Este mes", "Mes anterior", "Personalizado"],
+            index=0, key="csat_periodo"
+        )
+        tipo_csat = col_tipo.selectbox(
+            "Tipo de evaluación", ["Todas", "Negativas (1–2)", "Neutrales (3)", "Positivas (4–5)"],
+            key="csat_tipo"
+        )
+
+        desde_csat, hasta_csat = None, None
+        if periodo_csat == "Esta semana":
+            desde_csat = hoy_csat - timedelta(days=hoy_csat.weekday())
+            hasta_csat = desde_csat + timedelta(days=6)
+        elif periodo_csat == "Semana anterior":
+            hasta_csat = hoy_csat - timedelta(days=hoy_csat.weekday() + 1)
+            desde_csat = hasta_csat - timedelta(days=6)
+        elif periodo_csat == "Este mes":
+            desde_csat = hoy_csat.replace(day=1)
+            hasta_csat = hoy_csat
+        elif periodo_csat == "Mes anterior":
+            primer_dia_mes = hoy_csat.replace(day=1)
+            hasta_csat = primer_dia_mes - timedelta(days=1)
+            desde_csat = hasta_csat.replace(day=1)
+        elif periodo_csat == "Personalizado":
+            default_desde = f_desde_v if f_desde_v <= f_hasta_v else f_hasta_v
+            default_hasta = f_hasta_v if f_hasta_v >= f_desde_v else f_desde_v
+            rango_csat = st.date_input(
+                "Rango de fechas de evaluación",
+                value=(default_desde, default_hasta),
+                key="csat_rango_personalizado"
+            )
+            if isinstance(rango_csat, (tuple, list)) and len(rango_csat) == 2:
+                desde_csat, hasta_csat = rango_csat
+            else:
+                st.info("Seleccioná las dos fechas para aplicar el período personalizado.")
+                return
+
+        if desde_csat is not None and hasta_csat is not None:
+            df_eval = df_eval[
+                df_eval["_fecha_eval"].notna()
+                & (df_eval["_fecha_eval"] >= desde_csat)
+                & (df_eval["_fecha_eval"] <= hasta_csat)
+            ].copy()
+
+        if tipo_csat == "Negativas (1–2)":
+            df_eval = df_eval[df_eval["rating_num"].isin([1, 2])].copy()
+        elif tipo_csat == "Neutrales (3)":
+            df_eval = df_eval[df_eval["rating_num"] == 3].copy()
+        elif tipo_csat == "Positivas (4–5)":
+            df_eval = df_eval[df_eval["rating_num"].isin([4, 5])].copy()
+
+        if usar_filtro_hora and not df_eval.empty and "fecha_calificacion_dt" in df_eval.columns:
+            horas_eval = df_eval["fecha_calificacion_dt"].dt.time
+            df_eval = df_eval[(horas_eval >= hora_inicio) & (horas_eval <= hora_fin)].copy()
+
+        if df_eval.empty:
+            st.info("No hay evaluaciones para los filtros seleccionados.")
+            return
+
+        agentes_disponibles = sorted({
+            str(x).strip() for x in df_eval.get("agente_asignado", pd.Series(dtype=str)).dropna()
+            if str(x).strip() and str(x).strip().lower() not in ("nan", "none")
+        })
+        origen_map = df_eval.get("tipo_evaluacion", pd.Series("humano", index=df_eval.index)).fillna("humano").astype(str).str.lower()
+        origenes = sorted({"Bot / Fin" if x == "bot" else "Humano" if x == "humano" else "No identificado" for x in origen_map})
+        col_agente, col_origen = st.columns(2)
+        agente_csat = col_agente.selectbox("Agente responsable", ["Todos"] + agentes_disponibles, key="csat_agente")
+        origen_csat = col_origen.selectbox("Origen", ["Todos"] + origenes, key="csat_origen")
+        if agente_csat != "Todos":
+            df_eval = df_eval[df_eval["agente_asignado"].fillna("").astype(str).str.strip() == agente_csat].copy()
+        if origen_csat != "Todos":
+            if origen_csat == "Bot / Fin":
+                df_eval = df_eval[df_eval.get("tipo_evaluacion", pd.Series("humano", index=df_eval.index)).fillna("humano").astype(str).str.lower() == "bot"].copy()
+            elif origen_csat == "Humano":
+                df_eval = df_eval[df_eval.get("tipo_evaluacion", pd.Series("humano", index=df_eval.index)).fillna("humano").astype(str).str.lower() == "humano"].copy()
+            else:
+                df_eval = df_eval[~df_eval.get("tipo_evaluacion", pd.Series("humano", index=df_eval.index)).fillna("humano").astype(str).str.lower().isin(["bot", "humano"])].copy()
+
+        if df_eval.empty:
+            st.info("No hay evaluaciones para los filtros seleccionados.")
+            return
+
+        conteo_rating = df_eval["rating_num"]
+        n_neg = int(conteo_rating.isin([1, 2]).sum())
+        n_neu = int((conteo_rating == 3).sum())
+        n_pos = int(conteo_rating.isin([4, 5]).sum())
+        n_total = len(df_eval)
+        k1, k2, k3, k4 = st.columns(4)
+        k1.metric("Evaluaciones", n_total)
+        k2.metric("Negativas", n_neg)
+        k3.metric("Neutrales", n_neu)
+        k4.metric("Positivas", n_pos)
+
+        # El seguimiento se consulta solo para evaluaciones negativas; las demás no generan tareas.
+        df_neg = df_eval[df_eval["rating_num"].isin([1, 2])].copy()
         if df_neg.empty:
-            st.info("No hay evaluaciones negativas en el período seleccionado.")
-            return
-
-        df_neg["id_str"] = df_neg["id"].astype(str).str.strip()
-        df_neg["intercom_url"] = df_neg["id_str"].apply(lambda x: f"https://app.intercom.io/a/apps/{INTERCOM_APP_ID}/inbox/inbox/all/conversations/{x}")
+            df_neg["id_str"] = pd.Series(dtype=str)
+        else:
+            df_neg["id_str"] = df_neg["id"].astype(str).str.strip()
+            df_neg["intercom_url"] = df_neg["id_str"].apply(lambda x: f"https://app.intercom.io/a/apps/{INTERCOM_APP_ID}/inbox/inbox/all/conversations/{x}")
         ids = df_neg["id_str"].tolist()
-        # Consulta puntual sin caché para no mostrar evidencias históricas desactualizadas.
-        try:
-            res_conv_actual = supabase.table("conversaciones").select(
-                "id, fecha_reapertura_csat, fecha_respuesta_csat, autor_respuesta_csat, agente_asignado"
-            ).in_("id", ids).execute()
-            mapa_conv_actual = {str(x.get("id")): x for x in (res_conv_actual.data or [])}
-        except Exception as exc:
-            st.warning(f"No se pudieron actualizar las evidencias recientes de Intercom: {exc}")
-            mapa_conv_actual = {}
 
-        try:
-            res_seg = supabase.table("seguimientos_csat").select(
-                "conversation_id, agente_responsable, fecha_reapertura, fecha_respuesta, autor_respuesta, resultado, observaciones, aprobado_supervisor"
-            ).in_("conversation_id", ids).execute()
-            mapa_seg = {str(x.get("conversation_id")): x for x in (res_seg.data or [])}
-        except Exception as exc:
-            st.error("Ejecutá primero sql/add_csat_followup_tracking.sql en Supabase.")
-            st.caption(str(exc))
-            return
+        mapa_conv_actual, mapa_seg = {}, {}
+        if ids:
+            try:
+                res_conv_actual = supabase.table("conversaciones").select(
+                    "id, fecha_reapertura_csat, fecha_respuesta_csat, autor_respuesta_csat, agente_asignado"
+                ).in_("id", ids).execute()
+                mapa_conv_actual = {str(x.get("id")): x for x in (res_conv_actual.data or [])}
+            except Exception as exc:
+                st.warning(f"No se pudieron actualizar las evidencias recientes de Intercom: {exc}")
+            try:
+                res_seg = supabase.table("seguimientos_csat").select(
+                    "conversation_id, agente_responsable, fecha_reapertura, fecha_respuesta, autor_respuesta, resultado, observaciones, aprobado_supervisor"
+                ).in_("conversation_id", ids).execute()
+                mapa_seg = {str(x.get("conversation_id")): x for x in (res_seg.data or [])}
+            except Exception as exc:
+                st.error("Ejecutá primero sql/add_csat_followup_tracking.sql en Supabase.")
+                st.caption(str(exc))
+                return
 
         try:
             usuario_db = supabase.table("usuarios_autorizados").select("nombre").eq("email", usuario_actual).eq("activo", True).limit(1).execute()
@@ -6232,13 +6336,15 @@ with tab_operativo:
                     estado = "Atrasado"
 
             tipo_eval = str(row.get("tipo_evaluacion") or "humano").strip().lower()
+            rating = int(row.get("rating_num"))
             filas.append({
                 "conversation_id": chat_id,
                 "Chat Intercom": row.get("intercom_url"),
                 "Fecha evaluación": row.get("fecha_calificacion_fmt") or str(row.get("fecha_calificacion") or ""),
                 "Responsable": agente,
                 "Origen": "Bot / Fin" if tipo_eval == "bot" else ("Humano" if tipo_eval == "humano" else "No identificado"),
-                "Puntaje": int(row.get("rating_num")),
+                "Evaluación": "★" * rating + "☆" * (5 - rating),
+                "rating_num": rating,
                 "Feedback": row.get("feedback") or "",
                 "Motivo normalizado": row.get("motivo_normalizado") or "Sin categorizar",
                 "Ticket relacionado": row.get("ticket_relacionado") or "",
@@ -6254,13 +6360,70 @@ with tab_operativo:
 
         df_editor = pd.DataFrame(filas)
         opciones_resultado = ["", "Se identificó el motivo y se resolvió", "Se identificó el motivo; requiere asistencia adicional", "El cliente no respondió", "El cliente no necesitaba más ayuda", "No fue posible contactar al cliente", "Otro motivo"]
+        estados_disponibles = ["Todos", "Pendiente de reapertura", "Pendiente de respuesta", "Pendiente de documentación", "Pendiente de revisión", "Atrasado", "Completo", "No requiere seguimiento"]
+        estado_csat = st.selectbox("Estado", estados_disponibles, key="csat_estado")
+        if not df_editor.empty:
+            df_editor["Fecha evaluación"] = df_editor["Fecha evaluación"].fillna("").astype(str)
+            df_editor["Responsable"] = df_editor["Responsable"].fillna("").astype(str)
+        df_hist_neg = df_editor.copy()
+        if not df_hist_neg.empty:
+            df_hist_neg["Estado"] = df_hist_neg["Estado"].astype(str)
+        df_hist_otros = df_eval[~df_eval["rating_num"].isin([1, 2])].copy()
+        filas_otros = []
+        for _, row in df_hist_otros.iterrows():
+            rating = int(row["rating_num"])
+            tipo_eval = str(row.get("tipo_evaluacion") or "humano").strip().lower()
+            filas_otros.append({
+                "Chat Intercom": f"https://app.intercom.io/a/apps/{INTERCOM_APP_ID}/inbox/inbox/all/conversations/{str(row.get('id'))}",
+                "Fecha evaluación": row.get("fecha_calificacion_fmt") or str(row.get("fecha_calificacion") or ""),
+                "Responsable": row.get("agente_asignado") or "Sin asignar",
+                "Origen": "Bot / Fin" if tipo_eval == "bot" else ("Humano" if tipo_eval == "humano" else "No identificado"),
+                "Evaluación": "★" * rating + "☆" * (5 - rating),
+                "Feedback": row.get("feedback") or "",
+                "Estado": "No requiere seguimiento",
+            })
+        df_todas = pd.concat([
+            df_hist_neg[["Chat Intercom", "Fecha evaluación", "Responsable", "Origen", "Evaluación", "Feedback", "Estado"]] if not df_hist_neg.empty else pd.DataFrame(),
+            pd.DataFrame(filas_otros)
+        ], ignore_index=True)
+        if not df_todas.empty:
+            df_todas["_orden_fecha"] = pd.to_datetime(df_todas["Fecha evaluación"], errors="coerce", dayfirst=True)
+            df_todas = df_todas.sort_values("_orden_fecha", ascending=False, na_position="last").drop(columns=["_orden_fecha"])
+
+        if vista_csat == "Todas las evaluaciones":
+            if estado_csat != "Todos" and not df_todas.empty:
+                df_todas = df_todas[df_todas["Estado"] == estado_csat].copy()
+            st.dataframe(
+                df_todas,
+                hide_index=True,
+                use_container_width=True,
+                column_config={
+                    "Chat Intercom": st.column_config.LinkColumn("Chat Intercom", display_text=r".*/(\d+)"),
+                    "Evaluación": st.column_config.TextColumn("Evaluación", help="Calificación expresada en estrellas."),
+                    "Feedback": st.column_config.TextColumn("Feedback", width="large"),
+                }
+            )
+            st.caption("Las evaluaciones de 3, 4 y 5 estrellas son informativas y no generan seguimiento. Para documentar o cerrar casos negativos, cambiá la vista a «Pendientes de seguimiento».")
+            return
+
+        if df_editor.empty:
+            st.success("No hay evaluaciones negativas que requieran seguimiento para los filtros seleccionados.")
+            return
+        df_pendientes = df_editor[df_editor["Estado"] != "Completo"].copy()
+        if estado_csat != "Todos":
+            df_pendientes = df_pendientes[df_pendientes["Estado"] == estado_csat].copy()
+        if df_pendientes.empty:
+            st.success("No hay casos que coincidan con el estado seleccionado.")
+            return
+
         config = {
             "conversation_id": None,
             "Chat Intercom": st.column_config.LinkColumn("Chat Intercom", display_text=r".*/(\d+)"),
             "Fecha evaluación": st.column_config.TextColumn(disabled=True),
             "Responsable": st.column_config.TextColumn(disabled=True),
             "Origen": st.column_config.TextColumn(disabled=True),
-            "Puntaje": st.column_config.NumberColumn(disabled=True),
+            "Evaluación": st.column_config.TextColumn(disabled=True),
+            "rating_num": None,
             "Feedback": st.column_config.TextColumn(disabled=True, width="large"),
             "Motivo normalizado": st.column_config.SelectboxColumn(options=obtener_lista_motivos_csat(), disabled=not es_super_usuario),
             "Ticket relacionado": st.column_config.TextColumn(disabled=not es_super_usuario),
@@ -6273,9 +6436,8 @@ with tab_operativo:
             "Observaciones": st.column_config.TextColumn(),
             "Cierre supervisor": st.column_config.CheckboxColumn(disabled=not es_super_usuario),
         }
-
         with st.form("form_seguimiento_csat", clear_on_submit=False):
-            st.data_editor(df_editor, column_config=config, hide_index=True, use_container_width=True, key="editor_seguimiento_csat")
+            st.data_editor(df_pendientes.drop(columns=["rating_num"], errors="ignore"), column_config=config, hide_index=True, use_container_width=True, key="editor_seguimiento_csat")
             guardar = st.form_submit_button("Guardar seguimiento", use_container_width=True)
 
         if guardar:
@@ -6286,7 +6448,7 @@ with tab_operativo:
             guardados = 0
             errores = 0
             for fila_idx, valores in cambios.items():
-                original = df_editor.iloc[int(fila_idx)]
+                original = df_pendientes.iloc[int(fila_idx)]
                 chat_id = str(original["conversation_id"])
                 responsable = str(original["Responsable"] or "").strip()
                 if not (es_super_usuario or (nombre_actual and responsable.lower() == nombre_actual.lower())):
