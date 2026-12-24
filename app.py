@@ -6390,7 +6390,7 @@ with tab_operativo:
                 estado = "Pendiente de respuesta"
             else:
                 estado = "Pendiente de reapertura"
-            if fecha_limite_txt and estado != "Completo":
+            if fecha_limite_txt and estado not in ("Completo", "Cerrado administrativamente"):
                 limite_dt = datetime.strptime(fecha_limite_txt, "%d/%m/%Y").date()
                 if hoy_local > limite_dt:
                     estado = "Atrasado"
