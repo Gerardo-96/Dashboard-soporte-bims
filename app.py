@@ -6421,7 +6421,7 @@ with tab_operativo:
         df_editor = pd.DataFrame(filas)
         n_pendientes = int((~df_editor["Estado"].isin(["Completo", "Cerrado administrativamente"])).sum()) if not df_editor.empty else 0
         n_atrasados = int((df_editor["Estado"] == "Atrasado").sum()) if not df_editor.empty else 0
-        k1, k2, k3, k4, k5, k6, kf, kr = st.columns([1, 1, 1, 1, 1, 1, 0.9, 0.9])
+        k1, k2, k3, k4, k5, k6, kf = st.columns([1, 1, 1, 1, 1, 1, 0.9])
         k1.metric("Evaluaciones", n_total)
         k2.metric("Negativas", n_neg)
         k3.metric("Pendientes", n_pendientes)
@@ -6430,9 +6430,6 @@ with tab_operativo:
         k6.metric("Positivas", n_pos)
         if kf.button("⚙️ Filtros", key="abrir_modal_filtros_csat_btn", use_container_width=True):
             st.session_state["csat_modal_abierto"] = True
-        if kr.button("↻ Actualizar", key="actualizar_evaluaciones_csat_btn", use_container_width=True):
-            invalidar_cache_evaluaciones_csat()
-            st.rerun()
 
         if st.session_state.get("csat_modal_abierto", False):
             @st.dialog("Filtros de evaluaciones CSAT", width="large")
