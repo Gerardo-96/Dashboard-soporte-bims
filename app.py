@@ -6250,7 +6250,7 @@ with tab_operativo:
         origenes_modal = sorted({"Bot / Fin" if x == "bot" else "Humano" if x == "humano" else "No identificado" for x in origen_map_modal})
         filtros_default = {
             "vista": "Pendientes de seguimiento",
-            "periodo": "Todo el historial disponible",
+            "periodo": "Hoy",
             "tipo": "Todas",
             "agente": "Todos",
             "origen": "Todos",
@@ -6259,13 +6259,18 @@ with tab_operativo:
         }
         filtros_csat = st.session_state.get("csat_filtros_aplicados", filtros_default.copy())
         vista_csat = filtros_csat.get("vista", "Pendientes de seguimiento")
-        periodo_csat = filtros_csat.get("periodo", "Todo el historial disponible")
+        periodo_csat = filtros_csat.get("periodo", "Hoy")
+        if periodo_csat == "Todo el historial disponible":
+            periodo_csat = "Hoy"
+            filtros_csat["periodo"] = "Hoy"
         tipo_csat = filtros_csat.get("tipo", "Todas")
         agente_csat = filtros_csat.get("agente", "Todos")
         origen_csat = filtros_csat.get("origen", "Todos")
         estado_csat = filtros_csat.get("estado", "Todos")
 
-        desde_csat, hasta_csat = None, None
+        desde_csat, hasta_csat = hoy_csat, hoy_csat
+        if periodo_csat == "Ayer":
+        elif periodo_csat == "Esta semana":
         if periodo_csat == "Esta semana":
             desde_csat = hoy_csat - timedelta(days=hoy_csat.weekday())
             hasta_csat = desde_csat + timedelta(days=6)
@@ -6275,18 +6280,12 @@ with tab_operativo:
         elif periodo_csat == "Este mes":
             desde_csat = hoy_csat.replace(day=1)
             hasta_csat = hoy_csat
-        elif periodo_csat == "Mes anterior":
-            primer_dia_mes = hoy_csat.replace(day=1)
-            hasta_csat = primer_dia_mes - timedelta(days=1)
-            desde_csat = hasta_csat.replace(day=1)
-        elif periodo_csat == "Personalizado":
-            rango_csat = filtros_csat.get("rango", (f_desde_v, f_hasta_v))
-            if isinstance(rango_csat, (tuple, list)) and len(rango_csat) == 2:
-                desde_csat, hasta_csat = rango_csat
-            else:
-                st.info("Seleccioná las dos fechas para aplicar el período personalizado.")
-                return
-
+        elif periodo_csat == "Este mes":
+            desde_csat = hoy_csat.replace(day=1)
+            hasta_csat = hoy_csat
+        elif periodo_csat == "Este año":
+            desde_csat = hoy_csat.replace(month=1, day=1)
+            hasta_csat = hoy_csat
         if desde_csat is not None and hasta_csat is not None:
             df_eval = df_eval[
                 df_eval["_fecha_eval"].notna()
@@ -6458,11 +6457,11 @@ with tab_operativo:
                 with st.form("form_filtros_csat"):
                     c1, c2, c3 = st.columns(3)
                     opciones_vista = ["Pendientes de seguimiento", "Todas las evaluaciones"]
-                    opciones_periodo = ["Todo el historial disponible", "Esta semana", "Semana anterior", "Este mes", "Mes anterior", "Personalizado"]
+                    opciones_periodo = ["Hoy", "Ayer", "Esta semana", "Este mes", "Este año"]
                     opciones_tipo = ["Todas", "Negativas (1–2)", "Neutrales (3)", "Positivas (4–5)"]
                     estados_modal = ["Todos", "Pendiente de reapertura", "Pendiente de respuesta", "Pendiente de documentación", "Pendiente de revisión", "Atrasado", "Completo", "Cerrado administrativamente", "No requiere seguimiento"]
                     vista_sel = c1.selectbox("Vista", opciones_vista, index=opciones_vista.index(filtros_csat.get("vista", opciones_vista[0])), key="csat_modal_vista")
-                    periodo_sel = c2.selectbox("Período", opciones_periodo, index=opciones_periodo.index(filtros_csat.get("periodo", opciones_periodo[0])), key="csat_modal_periodo")
+                    periodo_sel = c2.selectbox("Período", opciones_periodo, index=opciones_periodo.index(filtros_csat.get("periodo", "Hoy")) if filtros_csat.get("periodo", "Hoy") in opciones_periodo else 0, key="csat_modal_periodo")
                     tipo_sel = c3.selectbox("Tipo de evaluación", opciones_tipo, index=opciones_tipo.index(filtros_csat.get("tipo", "Todas")), key="csat_modal_tipo")
                     agente_sel = c1.selectbox("Agente responsable", ["Todos"] + agentes_opciones_modal, index=(["Todos"] + agentes_opciones_modal).index(filtros_csat.get("agente", "Todos")) if filtros_csat.get("agente", "Todos") in (["Todos"] + agentes_opciones_modal) else 0, key="csat_modal_agente")
                     origen_sel = c2.selectbox("Origen", ["Todos"] + origenes_modal, index=(["Todos"] + origenes_modal).index(filtros_csat.get("origen", "Todos")) if filtros_csat.get("origen", "Todos") in (["Todos"] + origenes_modal) else 0, key="csat_modal_origen")
