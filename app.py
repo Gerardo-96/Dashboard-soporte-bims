@@ -2629,7 +2629,7 @@ def _renderizar_panel_carga_asignador_contenido():
         while proxima_actualizacion.weekday() not in [0, 1, 2, 3, 4] or proxima_actualizacion.strftime("%Y-%m-%d") in FERIADOS:
             proxima_actualizacion += timedelta(days=1)
         proxima_texto = datetime.combine(proxima_actualizacion, time(8, 0)).strftime("%d/%m/%Y a las %H:%M")
-        st.markdown(f"""<div style="display:flex;align-items:center;gap:8px;color:#cbd5e1;margin-bottom:10px;">{icono_estado_svg("pausado", 18)}<span><strong>Fuera del horario operativo.</strong> Se muestran igualmente los datos disponibles. Próxima actualización: <strong>{proxima_texto} hs (PY)</strong>.</span></div>""", unsafe_allow_html=True)
+        st.markdown(f"""<div style="display:flex;align-items:center;gap:8px;color:#cbd5e1;margin-bottom:10px;">{icono_estado_svg("pausado", 18)}<span><strong>Fuera del horario operativo.</strong> La actualización automática está pausada; si recargas la página, se consultarán nuevamente los datos. Próxima actualización automática: <strong>{proxima_texto} hs (PY)</strong>.</span></div>""", unsafe_allow_html=True)
 
     try:
         hoy_local_dt = now_dt.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -2639,9 +2639,9 @@ def _renderizar_panel_carga_asignador_contenido():
         mapa_estados = obtener_mapa_estados_agentes()
         solo_hoy = st.toggle(
             "Solo hoy",
-            value=False,
+            value=True,
             key="filtro_solo_hoy_distribucion_carga",
-            help="Al activarlo, el gráfico y la tabla solo contabilizan conversaciones creadas hoy."
+            help="Activado por defecto: el gráfico y la tabla solo contabilizan conversaciones creadas hoy. Desactívalo para incluir también conversaciones anteriores."
         )
 
         # Lista de agentes/entidades a EXCLUIR explícitamente
