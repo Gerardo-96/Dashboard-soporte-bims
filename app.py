@@ -2610,8 +2610,7 @@ def obtener_cargas_agentes_db(hoy_inicio_utc):
 # ==========================================
 # FRAGMENTO DE CARGA DE AGENTES EN VIVO
 # ==========================================
-@st.fragment(run_every=60)
-def renderizar_panel_carga_asignador():
+def _renderizar_panel_carga_asignador_contenido():
     tz_py = timezone(timedelta(hours=-3))
     now_dt = datetime.now(tz_py)
 
@@ -2896,6 +2895,43 @@ def renderizar_panel_carga_asignador():
 
     except Exception as e:
         st.error(f"Error consultando carga en tiempo real: {e}")
+
+
+# El contenido se separa del temporizador para detener las consultas periódicas
+# fuera de jornada. El fragmento activo se ejecuta cada 60 segundos; el pausado
+# solo se vuelve a dibujar cuando ocurre una interacción o rerun normal de la app.
+@st.fragment(run_every=60)
+def _panel_carga_en_horario_habil():
+    tz_py = timezone(timedelta(hours=-3))
+    now_dt = datetime.now(tz_py)
+    if (
+        now_dt.strftime("%Y-%m-%d") in FERIADOS
+        or now_dt.weekday() not in [0, 1, 2, 3, 4]
+        or not (time(8, 0, 0) <= now_dt.time() <= time(18, 0, 0))
+    ):
+        st.rerun(scope="app")
+        return
+    _renderizar_panel_carga_asignador_contenido()
+
+
+@st.fragment
+def _panel_carga_fuera_de_horario():
+    _renderizar_panel_carga_asignador_contenido()
+
+
+def renderizar_panel_carga_asignador():
+    tz_py = timezone(timedelta(hours=-3))
+    now_dt = datetime.now(tz_py)
+    fuera_de_jornada = (
+        now_dt.strftime("%Y-%m-%d") in FERIADOS
+        or now_dt.weekday() not in [0, 1, 2, 3, 4]
+        or not (time(8, 0, 0) <= now_dt.time() <= time(18, 0, 0))
+    )
+    if fuera_de_jornada:
+        _panel_carga_fuera_de_horario()
+    else:
+        _panel_carga_en_horario_habil()
+
 
 def obtener_fecha_local_hoy():
     """Retorna la fecha actual exacta en Paraguay (UTC-3)."""
