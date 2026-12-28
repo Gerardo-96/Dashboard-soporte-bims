@@ -2634,6 +2634,12 @@ def renderizar_panel_carga_asignador():
 
         data_cargas = obtener_cargas_agentes_db(hoy_inicio_utc)
         mapa_estados = obtener_mapa_estados_agentes()
+        solo_hoy = st.toggle(
+            "Solo hoy",
+            value=False,
+            key="filtro_solo_hoy_distribucion_carga",
+            help="Al activarlo, el gráfico y la tabla solo contabilizan conversaciones creadas hoy."
+        )
 
         # Lista de agentes/entidades a EXCLUIR explícitamente
         agentes_omitir = [
@@ -2681,6 +2687,11 @@ def renderizar_panel_carga_asignador():
             created_dt = pd.to_datetime(df_c["created_at"], format="ISO8601", errors="coerce", utc=True)
             df_c["created_py"] = created_dt.dt.tz_convert("America/Asuncion")
             df_c["created_solo_py"] = df_c["created_py"].dt.date
+
+            # El filtro se aplica una sola vez al conjunto base, antes del agrupamiento,
+            # para que indicadores, gráfico y tabla utilicen exactamente los mismos chats.
+            if solo_hoy:
+                df_c = df_c[df_c["created_solo_py"] == now_dt.date()].copy()
 
             def limpiar_agente_carga(r):
                 ag_orig = str(r.get("agente_asignado", "")).strip()
