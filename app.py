@@ -2625,7 +2625,11 @@ def _renderizar_panel_carga_asignador_contenido():
         or not (time(8, 0, 0) <= hora_actual <= time(18, 0, 0))
     )
     if fuera_de_jornada:
-        st.markdown(f"""<div style="display:flex;align-items:center;gap:8px;color:#cbd5e1;margin-bottom:10px;">{icono_estado_svg("pausado", 18)}<span><strong>Fuera del horario operativo.</strong> Se muestran igualmente los datos disponibles. Horario habitual: L-V de 08:00 a 18:00 hs (PY). Hora actual: {now_dt.strftime('%H:%M:%S')} hs.</span></div>""", unsafe_allow_html=True)
+        proxima_actualizacion = now_dt.date() + timedelta(days=1)
+        while proxima_actualizacion.weekday() not in [0, 1, 2, 3, 4] or proxima_actualizacion.strftime("%Y-%m-%d") in FERIADOS:
+            proxima_actualizacion += timedelta(days=1)
+        proxima_texto = datetime.combine(proxima_actualizacion, time(8, 0)).strftime("%d/%m/%Y a las %H:%M")
+        st.markdown(f"""<div style="display:flex;align-items:center;gap:8px;color:#cbd5e1;margin-bottom:10px;">{icono_estado_svg("pausado", 18)}<span><strong>Fuera del horario operativo.</strong> Se muestran igualmente los datos disponibles. Próxima actualización: <strong>{proxima_texto} hs (PY)</strong>.</span></div>""", unsafe_allow_html=True)
 
     try:
         hoy_local_dt = now_dt.replace(hour=0, minute=0, second=0, microsecond=0)
@@ -7202,53 +7206,58 @@ with tab_operativo:
 
     st.markdown("---")
 
-    # BÚSQUEDA DINÁMICA POR TENANT O AGENTE
-    st.markdown("### Buscador de Chats (Por Tenant / Agente)")
-    
-    if not df_all.empty and "tenant" in df_all.columns:
-        col_b1, col_b2 = st.columns(2)
+    # Buscador aislado: los cambios de filtros solo vuelven a ejecutar este bloque.
+    @st.fragment
+    def renderizar_buscador_chats_tenant_agente():
+        st.markdown("### Buscador de Chats (Por Tenant / Agente)")
         
-        tenants_unicos = sorted([str(x) for x in df_all["tenant"].dropna().unique() if str(x).strip() != ""])
-        agentes_unicos = sorted([str(x) for x in df_all["agente_asignado"].dropna().unique() if str(x).strip() != ""])
-        
-        tenant_sel = col_b1.multiselect("Filtrar por Tenant(s):", options=tenants_unicos)
-        agente_sel = col_b2.multiselect("Filtrar por Agente(s):", options=agentes_unicos)
-        
-        df_busqueda = df_all.copy()
-        
-        if tenant_sel:
-            df_busqueda = df_busqueda[df_busqueda["tenant"].isin(tenant_sel)]
-        if agente_sel:
-            df_busqueda = df_busqueda[df_busqueda["agente_asignado"].isin(agente_sel)]
+        if not df_all.empty and "tenant" in df_all.columns:
+            col_b1, col_b2 = st.columns(2)
             
-        if tenant_sel or agente_sel:
-            st.markdown(f"#### Resultados de la Busqueda ({len(df_busqueda)} chats encontrados)")
-            if not df_busqueda.empty:
-                df_busqueda["Estado_Texto"] = df_busqueda["es_cerrado"].apply(lambda x: "Cerrado" if x else "Abierto")
-                df_busqueda = df_busqueda.sort_values(by="created_at_dt", ascending=False)
+            tenants_unicos = sorted([str(x) for x in df_all["tenant"].dropna().unique() if str(x).strip() != ""])
+            agentes_unicos = sorted([str(x) for x in df_all["agente_asignado"].dropna().unique() if str(x).strip() != ""])
+            
+            tenant_sel = col_b1.multiselect("Filtrar por Tenant(s):", options=tenants_unicos)
+            agente_sel = col_b2.multiselect("Filtrar por Agente(s):", options=agentes_unicos)
+            
+            df_busqueda = df_all.copy()
+            
+            if tenant_sel:
+                df_busqueda = df_busqueda[df_busqueda["tenant"].isin(tenant_sel)]
+            if agente_sel:
+                df_busqueda = df_busqueda[df_busqueda["agente_asignado"].isin(agente_sel)]
                 
-                cols_search = ["intercom_url", "Estado_Texto", "created_at_fmt", "agente_asignado", 
-                               "nombre_contacto", "tenant", "company"]
+            if tenant_sel or agente_sel:
+                st.markdown(f"#### Resultados de la Busqueda ({len(df_busqueda)} chats encontrados)")
+                if not df_busqueda.empty:
+                    df_busqueda["Estado_Texto"] = df_busqueda["es_cerrado"].apply(lambda x: "Cerrado" if x else "Abierto")
+                    df_busqueda = df_busqueda.sort_values(by="created_at_dt", ascending=False)
+                    
+                    cols_search = ["intercom_url", "Estado_Texto", "created_at_fmt", "agente_asignado", 
+                                   "nombre_contacto", "tenant", "company"]
 
-                st.dataframe(
-                    df_busqueda.reindex(columns=cols_search).dropna(how="all", axis=1),
-                    column_config={
-                        "intercom_url": st.column_config.LinkColumn("ID Conversacion", display_text=r".*/(\d+)"),
-                        "Estado_Texto": "Estado",
-                        "created_at_fmt": "Fecha Creacion",
-                        "agente_asignado": "Agente Asignado",
-                        "nombre_contacto": "Contacto",
-                        "tenant": "Tenant",
-                        "company": "Company",
-                    },
-                    hide_index=True, use_container_width=True, key="tabla_busqueda_tenant_agente"
-                )
+                    st.dataframe(
+                        df_busqueda.reindex(columns=cols_search).dropna(how="all", axis=1),
+                        column_config={
+                            "intercom_url": st.column_config.LinkColumn("ID Conversacion", display_text=r".*/(\d+)"),
+                            "Estado_Texto": "Estado",
+                            "created_at_fmt": "Fecha Creacion",
+                            "agente_asignado": "Agente Asignado",
+                            "nombre_contacto": "Contacto",
+                            "tenant": "Tenant",
+                            "company": "Company",
+                        },
+                        hide_index=True, use_container_width=True, key="tabla_busqueda_tenant_agente"
+                    )
+                else:
+                    st.info("No se encontraron registros que coincidan exactamente con la seleccion.")
             else:
-                st.info("No se encontraron registros que coincidan exactamente con la seleccion.")
+                st.caption("Selecciona al menos un Tenant o Agente arriba para desplegar los resultados.")
         else:
-            st.caption("Selecciona al menos un Tenant o Agente arriba para desplegar los resultados.")
-    else:
-        st.info("Sin datos para el buscador.")
+            st.info("Sin datos para el buscador.")
+
+
+    renderizar_buscador_chats_tenant_agente()
 
 with tab_carga_vivo:
     st.markdown("### Distribución y Carga de Trabajo del Equipo (Tiempo Real)")
