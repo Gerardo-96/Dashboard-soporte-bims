@@ -2620,13 +2620,13 @@ def renderizar_panel_carga_asignador():
     dia_semana = now_dt.weekday()
     hora_actual = now_dt.time()
 
-    if (
+    fuera_de_jornada = (
         fecha_str in FERIADOS
         or dia_semana not in [0, 1, 2, 3, 4]
         or not (time(8, 0, 0) <= hora_actual <= time(18, 0, 0))
-    ):
-        st.markdown(f"""<div style="display:flex;align-items:center;gap:8px;color:#cbd5e1;">{icono_estado_svg("pausado", 18)}<span><strong>Panel pausado fuera de jornada laboral.</strong> Horario operativo: L-V de 08:00 a 18:00 hs (PY). Hora actual: {now_dt.strftime('%H:%M:%S')} hs.</span></div>""", unsafe_allow_html=True)
-        return
+    )
+    if fuera_de_jornada:
+        st.markdown(f"""<div style="display:flex;align-items:center;gap:8px;color:#cbd5e1;margin-bottom:10px;">{icono_estado_svg("pausado", 18)}<span><strong>Fuera del horario operativo.</strong> Se muestran igualmente los datos disponibles. Horario habitual: L-V de 08:00 a 18:00 hs (PY). Hora actual: {now_dt.strftime('%H:%M:%S')} hs.</span></div>""", unsafe_allow_html=True)
 
     try:
         hoy_local_dt = now_dt.replace(hour=0, minute=0, second=0, microsecond=0)
