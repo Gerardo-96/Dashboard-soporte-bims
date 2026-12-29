@@ -6559,6 +6559,8 @@ with tab_operativo:
             })
 
         df_editor = pd.DataFrame(filas)
+        if not df_editor.empty:
+            df_editor = df_editor.sort_values("rating_num", ascending=True, kind="stable").reset_index(drop=True)
         n_pendientes = int((~df_editor["Estado"].isin(["Completo", "Cerrado administrativamente"])).sum()) if not df_editor.empty else 0
         n_atrasados = int((df_editor["Estado"] == "Atrasado").sum()) if not df_editor.empty else 0
         n_cerrados = int(df_editor["Estado"].isin(["Completo", "Cerrado administrativamente"]).sum()) if not df_editor.empty else 0
@@ -7563,7 +7565,7 @@ def renderizar_panel_resumen(df_all_in, fecha_desde_in, fecha_hasta_in, usar_hor
             else:
                 st.info("No hay tickets/tareas vinculadas a las calificaciones negativas del período.")
         else:
-            st.info("No se registraron evaluaciones negativas (1, 2 o 3 ★) para el período seleccionado.")
+            st.info("No se registraron evaluaciones negativas (1 o 2 ★) para el período seleccionado.")
 
         st.markdown("---")
 
