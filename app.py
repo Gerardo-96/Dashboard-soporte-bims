@@ -2640,7 +2640,7 @@ def _renderizar_panel_carga_asignador_contenido():
         solo_hoy = st.toggle(
             "Solo hoy",
             value=True,
-            key="filtro_solo_hoy_distribucion_carga",
+            key="filtro_solo_hoy_distribucion_carga_v2",
             help="Activado por defecto: el gráfico y la tabla solo contabilizan conversaciones creadas hoy. Desactívalo para incluir también conversaciones anteriores."
         )
 
