@@ -1525,7 +1525,7 @@ def obtener_cliente_supabase_tickets():
 
 
 def generar_ticket_con_gemini(descripcion, area_producto=False):
-    """Genera un ticket técnico de programación o una Solicitud de Producto BGDS."""
+    """Genera un ticket técnico de programación o una Solicitud de Producto."""
     api_key = _leer_secreto_config("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError("Falta configurar GEMINI_API_KEY en los secretos de Streamlit.")
@@ -1641,33 +1641,32 @@ REPORTE ORIGINAL:
     if area_producto:
         prompt = """
 Actuá como analista de producto especializado en transformar requerimientos de clientes
-en Solicitudes de Producto para el proyecto BGDS (BIMS - Gestión de solicitudes) de Jira.
-Generá un ticket listo para que Soporte o Implementaciones lo revise y lo cargue en Jira.
+en solicitudes de producto para el equipo de Producto de BIMS.
+Prepará una solicitud clara y completa para que Soporte o Implementaciones la revise
+y la registre manualmente en la herramienta de gestión que utilice el equipo.
 
 REGLAS OBLIGATORIAS:
 - Usá únicamente la información del reporte original. No inventes clientes, módulos,
   procesos, impactos, métricas, recurrencias, responsables, autorizaciones ni vínculos.
-- Conservá nombres, identificadores, URLs, claves Jira y detalles aportados.
+- Conservá nombres, identificadores, URLs y detalles aportados.
 - No confundas el síntoma o problema actual con la necesidad/solución esperada.
 - Redactá el flujo actual paso a paso solo con acciones y resultados informados.
 - Los campos obligatorios que no estén respaldados por el reporte deben quedar como
   "PENDIENTE DE COMPLETAR POR EL INFORMADOR"; no los completes por inferencia.
 - No inventes una alineación estratégica. Seleccioná una opción solo si el contexto
   permite justificarla claramente; en caso contrario dejala pendiente.
-- El módulo y el cliente deben conservar la denominación proporcionada. Recordá que
-  el informador debe buscar el cliente en el desplegable de Jira antes de crear uno nuevo.
+- El módulo y el cliente deben conservar la denominación proporcionada. No inventes
+  registros ni supongas cómo se seleccionan o crean clientes en la herramienta de gestión.
 - Expedite debe ser "Sí" únicamente si el reporte lo solicita expresamente o describe
   una situación que encaja claramente en los criterios excepcionales. Si no, "No".
   No supongas que un caso es Expedite por tener prioridad alta.
 - Si Expedite es "Sí", el Costo de Oportunidad es obligatorio. Si no se informa qué
   trabajo se posterga, qué ETA se arriesga o qué capacidad adicional se requiere,
   dejalo pendiente y advertí que no debe enviarse como Expedite hasta completarlo.
-- Persona asignada debe ser "Automático (asignación por triage de Producto)".
-- Estado inicial debe ser "INTAKE".
 - Departamento del solicitante debe ser Implementaciones o Soporte solo cuando el
   reporte lo permita identificar; de lo contrario, dejar pendiente.
 - Informador debe ser el nombre del analista si está informado; no inventarlo.
-- Actividades vinculadas y adjuntos: incluir claves/URLs y evidencias aportadas.
+- Actividades vinculadas y adjuntos: incluir identificadores, URLs y evidencias aportadas.
   Si no se aportan, indicar "No informado" sin inventarlos.
 - No agregues prioridades, estimaciones, fechas objetivo ni compromisos que no estén
   contemplados en el formulario de Solicitud de Producto.
@@ -1686,14 +1685,12 @@ CATÁLOGO DE ALINEACIÓN ESTRATÉGICA (elegir exactamente una cuando corresponda
 6. Nuevas Oportunidades de Negocio (Monetización / Upselling): funcionalidades para
    abrir mercados, vender módulos adicionales o captar nuevos clientes.
 
-FORMATO OBLIGATORIO DEL TICKET:
+FORMATO DE LA SOLICITUD:
 # [Resumen breve y claro de la solicitud]
 
-## Datos de creación en Jira
-- Proyecto / Espacio: BGDS — BIMS - Gestión de solicitudes
-- Tipo de actividad: Solicitud de Producto
-- Estado inicial: INTAKE
-- Persona asignada: Automático (equipo de Producto / triage)
+## Datos de la solicitud
+- Área responsable: Producto
+- Tipo de solicitud: Solicitud de Producto
 
 ## 1. Identificación
 - Resumen:
@@ -1717,29 +1714,29 @@ Describir qué comportamiento o solución necesita el cliente.
 
 ## 3. Tratamiento Expedite
 - ¿Requiere tratamiento Expedite?: Sí / No
-- Costo de oportunidad: indicar trabajo planificado que se posterga, ETA en riesgo,
-  Work Item que sale del sprint o capacidad adicional requerida. Obligatorio si Expedite = Sí.
+- Costo de oportunidad: indicar trabajo planificado que se posterga, ETA en riesgo
+  o capacidad adicional requerida. Obligatorio si Expedite = Sí.
 
 ## 4. Informador y trazabilidad
 - Informador:
-- Actividades vinculadas: clave o URL del ticket original PURI, PDSSMN o GDLEIB, si aplica.
+- Actividades vinculadas: identificadores o URLs de solicitudes relacionadas, si aplica.
 - Adjuntos / evidencias: capturas, archivos, logs o documentos respaldatorios.
 
-## 5. Información para completar antes de cargar en Jira
+## 5. Información pendiente para registrar la solicitud
 Enumerar únicamente los campos obligatorios que quedaron pendientes, con una indicación
 concreta de qué dato debe aportar el informador. Si no hay pendientes, indicar
 "Todos los campos obligatorios están informados".
 
 IMPORTANTE SOBRE EL FLUJO:
-- El formulario oficial exige Alineación estratégica, Flujo actual, Recurrencia,
-  Riesgo o pérdida, Oportunidad o beneficio y Workaround / alternativa actual.
+- El formulario de Solicitud de Producto exige Alineación estratégica, Flujo actual,
+  Recurrencia, Riesgo o pérdida, Oportunidad o beneficio y Workaround / alternativa actual.
 - También exige Expedite Sí/No e Informador; Costo de Oportunidad es obligatorio
   cuando Expedite = Sí.
-- Cliente debe buscarse primero en la lista desplegable existente de Jira para evitar
-  duplicados.
+- Verificá los datos del cliente en la herramienta de gestión utilizada por el equipo
+  para evitar registros duplicados, según el procedimiento vigente.
 - Actividades vinculadas y adjuntos se agregan cuando correspondan.
-- No afirmes que el ticket fue creado en Jira: el generador solo prepara el contenido
-  para copiarlo y cargarlo manualmente.
+- No afirmes que la solicitud fue registrada: el generador solo prepara el contenido
+  para copiarlo y registrarlo manualmente en la herramienta correspondiente.
 
 ESTILO:
 - Español profesional, claro, orientado a Producto y sin redundancias.
@@ -1750,7 +1747,7 @@ ESTILO:
   claves exactas: titulo, tipo_incidencia, prioridad, justificacion_prioridad, ticket.
 - titulo: resumen breve; tipo_incidencia: "Solicitud de Producto"; prioridad:
   "Media" como valor técnico interno para compatibilidad del historial, no mostrarla
-  como prioridad de Producto en el cuerpo del ticket; justificacion_prioridad:
+  como prioridad de Producto en el cuerpo de la solicitud; justificacion_prioridad:
   "No aplica: solicitud de producto sujeta a triage".
 - El valor de ticket debe contener el formato Markdown completo descrito arriba.
 
@@ -2100,10 +2097,10 @@ def renderizar_generador_tickets():
         "Generar solicitud para el área de Producto",
         value=False,
         key="ticket_area_producto",
-        help="Apagado: ticket técnico para Programación. Encendido: Solicitud de Producto con el formato del proyecto BGDS."
+        help="Apagado: ticket técnico para Programación. Encendido: solicitud estructurada para el área de Producto."
     )
     st.caption(
-        "Modo activo: **Producto — BGDS / Solicitud de Producto**."
+        "Modo activo: **Producto — Solicitud de Producto**."
         if area_producto else
         "Modo activo: **Programación — ticket técnico**."
     )
@@ -9049,7 +9046,7 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     st.markdown("---")
 
     # =========================================================================
-    # SLIDE 6: EVALUACIÓN DE CSAT — CASOS NIVEL 3 / JIRA
+    # SLIDE 6: EVALUACIÓN DE CSAT — CASOS NIVEL 3
     # =========================================================================
     st.markdown(f"#### 6. WBR | {semana_seleccionada_str} — Detalle de Fricción en L3")
 
