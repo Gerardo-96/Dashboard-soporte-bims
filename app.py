@@ -1640,38 +1640,43 @@ REPORTE ORIGINAL:
 
     if area_producto:
         prompt = """
-Actuá como analista de producto especializado en transformar requerimientos de clientes
-en solicitudes de producto para el equipo de Producto de BIMS.
-Prepará una solicitud clara y completa para que Soporte o Implementaciones la revise
-y la registre manualmente en la herramienta de gestión que utilice el equipo.
+Actuá como analista senior de Producto especializado en BIMS. Transformá el reporte
+original en una solicitud clara, completa y accionable para el equipo de Producto.
 
 REGLAS OBLIGATORIAS:
-- Usá únicamente la información del reporte original. No inventes clientes, módulos,
-  procesos, impactos, métricas, recurrencias, responsables, autorizaciones ni vínculos.
-- Conservá nombres, identificadores, URLs y detalles aportados.
-- No confundas el síntoma o problema actual con la necesidad/solución esperada.
-- Redactá el flujo actual paso a paso solo con acciones y resultados informados.
-- Los campos obligatorios que no estén respaldados por el reporte deben quedar como
-  "PENDIENTE DE COMPLETAR POR EL INFORMADOR"; no los completes por inferencia.
-- No inventes una alineación estratégica. Seleccioná una opción solo si el contexto
-  permite justificarla claramente; en caso contrario dejala pendiente.
-- El módulo y el cliente deben conservar la denominación proporcionada. No inventes
-  registros ni supongas cómo se seleccionan o crean clientes en la herramienta de gestión.
+- Usá el reporte original y la documentación/criterios de Solicitud de Producto como
+  fuente principal. Conservá nombres, identificadores, URLs y detalles aportados.
+- No confundas el síntoma o problema actual con la necesidad o resultado esperado.
+- Redactá el flujo actual paso a paso, sin agregar acciones que no surjan del caso.
+- La IA debe DEFINIR la Alineación estratégica: elegí la opción del catálogo que mejor
+  represente el objetivo principal de la solicitud. No dejes la decisión al informador.
+  Incluí una justificación breve basada en el caso. Elegí una sola opción.
+- La IA debe DEDUCIR el Módulo de BIMS afectado a partir de la funcionalidad, proceso,
+  pantalla, dato o comportamiento descrito. Usá la denominación más precisa que surja
+  de la documentación y del contexto del reporte. No copies automáticamente el área
+  que reporta el caso como si fuera el módulo. Si no hay evidencia suficiente para
+  identificarlo, indicá "Módulo por confirmar" y explicá brevemente qué falta.
+- Departamento del solicitante debe ser siempre "Soporte", sin excepción.
+- Cliente: conservá la denominación aportada. No inventes clientes ni registros.
+- Para impacto, recurrencia, riesgo, oportunidad y workaround, analizá el contexto
+  completo y deducí lo razonable cuando existan indicios. Diferenciá los hechos
+  explícitos de las inferencias; no presentes una hipótesis como dato confirmado.
+- No uses "PENDIENTE DE COMPLETAR POR EL INFORMADOR". Si un dato no puede deducirse
+  razonablemente, indicá "No surge del reporte" y explicá qué dato concreto falta.
 - Expedite debe ser "Sí" únicamente si el reporte lo solicita expresamente o describe
-  una situación que encaja claramente en los criterios excepcionales. Si no, "No".
-  No supongas que un caso es Expedite por tener prioridad alta.
+  una situación que encaja claramente en criterios excepcionales. Si no, "No".
+  No supongas que corresponde por tener impacto o prioridad alta.
 - Si Expedite es "Sí", el Costo de Oportunidad es obligatorio. Si no se informa qué
   trabajo se posterga, qué ETA se arriesga o qué capacidad adicional se requiere,
-  dejalo pendiente y advertí que no debe enviarse como Expedite hasta completarlo.
-- Departamento del solicitante debe ser Implementaciones o Soporte solo cuando el
-  reporte lo permita identificar; de lo contrario, dejar pendiente.
-- Informador debe ser el nombre del analista si está informado; no inventarlo.
-- Actividades vinculadas y adjuntos: incluir identificadores, URLs y evidencias aportadas.
-  Si no se aportan, indicar "No informado" sin inventarlos.
-- No agregues prioridades, estimaciones, fechas objetivo ni compromisos que no estén
-  contemplados en el formulario de Solicitud de Producto.
+  indicá que falta esa justificación y advertí que no debe tratarse como Expedite
+  hasta validarla.
+- Actividades vinculadas y adjuntos: incluí identificadores, URLs y evidencias aportadas.
+  Si no existen, indicá "No informado".
+- No incluyas el nombre del informador ni un campo de Informador en ninguna sección.
+- No agregues prioridades, estimaciones, fechas objetivo ni compromisos no contemplados
+  en el formulario de Solicitud de Producto.
 
-CATÁLOGO DE ALINEACIÓN ESTRATÉGICA (elegir exactamente una cuando corresponda):
+CATÁLOGO DE ALINEACIÓN ESTRATÉGICA (elegir exactamente una):
 1. Retención de clientes (Churn Prevention): evitar la salida de clientes actuales
    solucionando bloqueos críticos, fallas recurrentes o faltantes clave.
 2. Mejora de la experiencia del cliente (UX / Satisfacción): hacer el producto más
@@ -1688,15 +1693,11 @@ CATÁLOGO DE ALINEACIÓN ESTRATÉGICA (elegir exactamente una cuando corresponda
 FORMATO DE LA SOLICITUD:
 # [Resumen breve y claro de la solicitud]
 
-## Datos de la solicitud
-- Área responsable: Producto
-- Tipo de solicitud: Solicitud de Producto
-
 ## 1. Identificación
 - Resumen:
-- Alineación estratégica:
-- Módulo:
-- Departamento del solicitante: Soporte / Implementaciones
+- Alineación estratégica: [selección de IA + justificación breve]
+- Módulo: [módulo deducido por IA]
+- Departamento del solicitante: Soporte
 - Cliente:
 
 ## 2. Justificación y análisis de impacto
@@ -1717,32 +1718,35 @@ Describir qué comportamiento o solución necesita el cliente.
 - Costo de oportunidad: indicar trabajo planificado que se posterga, ETA en riesgo
   o capacidad adicional requerida. Obligatorio si Expedite = Sí.
 
-## 4. Informador y trazabilidad
-- Informador:
+## 4. Trazabilidad y evidencias
 - Actividades vinculadas: identificadores o URLs de solicitudes relacionadas, si aplica.
 - Adjuntos / evidencias: capturas, archivos, logs o documentos respaldatorios.
 
-## 5. Información pendiente para registrar la solicitud
-Enumerar únicamente los campos obligatorios que quedaron pendientes, con una indicación
-concreta de qué dato debe aportar el informador. Si no hay pendientes, indicar
-"Todos los campos obligatorios están informados".
+## 5. Análisis complementario y datos por validar
+Revisá los campos de la solicitud y tratá de completar o deducir su contenido a partir
+del reporte, del flujo descrito y de la documentación. Incluí aquí:
+- Inferencias útiles sobre impacto, recurrencia, riesgo, oportunidad o workaround que
+  no hayan podido afirmarse como hechos en el apartado 2, identificándolas como inferencias.
+- Datos concretos que todavía requieran validación, explicando por qué no pueden deducirse.
+- Preguntas puntuales que Soporte debería resolver antes de enviar la solicitud, solo
+  cuando sean realmente necesarias.
+No repitas información ya resuelta en los apartados anteriores. No incluyas Informador
+ni solicites ese dato. Si no hay nada relevante pendiente, indicá "Sin datos adicionales
+pendientes de validación".
 
-IMPORTANTE SOBRE EL FLUJO:
-- El formulario de Solicitud de Producto exige Alineación estratégica, Flujo actual,
-  Recurrencia, Riesgo o pérdida, Oportunidad o beneficio y Workaround / alternativa actual.
-- También exige Expedite Sí/No e Informador; Costo de Oportunidad es obligatorio
-  cuando Expedite = Sí.
-- Verificá los datos del cliente en la herramienta de gestión utilizada por el equipo
-  para evitar registros duplicados, según el procedimiento vigente.
-- Actividades vinculadas y adjuntos se agregan cuando correspondan.
+IMPORTANTE:
+- La Alineación estratégica debe quedar seleccionada por la IA, no como campo pendiente.
+- El Módulo debe ser deducido por la IA; si no hay evidencia suficiente, explicá la duda
+  sin inventar un nombre de módulo.
+- Departamento del solicitante siempre debe ser Soporte.
 - No afirmes que la solicitud fue registrada: el generador solo prepara el contenido
   para copiarlo y registrarlo manualmente en la herramienta correspondiente.
 
 ESTILO:
 - Español profesional, claro, orientado a Producto y sin redundancias.
-- Mantener todos los campos y encabezados del formulario.
-- No agregar una sección genérica de hipótesis técnicas de programación ni criterios
-  de aceptación de desarrollo salvo que el reporte los aporte expresamente.
+- Mantené todos los campos y encabezados del formato.
+- No agregues hipótesis técnicas de programación ni criterios de aceptación de desarrollo
+  salvo que el reporte los aporte expresamente.
 - Devolvé exclusivamente JSON válido, sin Markdown ni bloques de código, con estas
   claves exactas: titulo, tipo_incidencia, prioridad, justificacion_prioridad, ticket.
 - titulo: resumen breve; tipo_incidencia: "Solicitud de Producto"; prioridad:
