@@ -10473,7 +10473,7 @@ with tab_faq:
 
     with st.expander("1. ¿Cómo se evalúa el SLA Operativo en Pantalla (Dashboard en Vivo)?", expanded=True):
         st.markdown(r"""
-        * **Chats evaluados:** Se consideran conversaciones atendidas por agentes humanos (\`por_agente == 'no excluido'\`), excluyendo a *Mónica (Bot)*, *Soporte* y los estados *Sin Asignar*.
+        * **Universo de evaluación del SLA (no del CSAT):** Para las métricas de SLA operativo se consideran conversaciones atendidas por agentes humanos (`por_agente == 'no excluido'`), excluyendo a *Mónica (Bot)*, *Soporte* y los estados *Sin Asignar*. Esta regla no se aplica a las métricas de CSAT, que incluyen todas las calificaciones recibidas en Intercom.
         * **Franja horaria válida:** Lunes a viernes de 08:00 a 17:30 hs y sábados de 09:00 a 11:45 hs. Los feriados y períodos fuera de horario se marcan como fuera de horario / excluido.
         * **Primera respuesta:** Tiempo desde la creación/derivación del chat hasta la primera intervención humana. Meta: $\le 2.0$ minutos.
         * **Gestión:** Tiempo hábil de resolución de chats cerrados. Los chats con etiqueta *Sin Respuesta* se excluyen de esta medición. Meta: $\le 60.0$ minutos.
