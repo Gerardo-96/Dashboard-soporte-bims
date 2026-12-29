@@ -6576,7 +6576,15 @@ with tab_operativo:
         )
         k6.metric("Neutrales", n_neu)
         k7.metric("Positivas", n_pos)
-        with kf.popover("⚙️ Filtros", use_container_width=True):
+        def _cerrar_popover_filtros_csat():
+            st.session_state["csat_filtros_popover"] = False
+
+        with kf.popover(
+            "⚙️ Filtros",
+            use_container_width=True,
+            key="csat_filtros_popover",
+            on_change="rerun"
+        ):
             with st.form("form_filtros_csat"):
                 c1, c2, c3 = st.columns(3)
                 opciones_vista = ["Pendientes de seguimiento", "Todas las evaluaciones"]
@@ -6613,8 +6621,17 @@ with tab_operativo:
                 else:
                     rango_sel = rango_guardado
                 b1, b2 = st.columns(2)
-                aplicar_modal = b1.form_submit_button("Aplicar filtros", use_container_width=True, type="primary")
-                limpiar_modal = b2.form_submit_button("Limpiar datos", use_container_width=True)
+                aplicar_modal = b1.form_submit_button(
+                    "Aplicar filtros",
+                    use_container_width=True,
+                    type="primary",
+                    on_click=_cerrar_popover_filtros_csat
+                )
+                limpiar_modal = b2.form_submit_button(
+                    "Limpiar datos",
+                    use_container_width=True,
+                    on_click=_cerrar_popover_filtros_csat
+                )
             if limpiar_modal:
                 st.session_state["csat_filtros_aplicados"] = filtros_default.copy()
                 st.rerun()
