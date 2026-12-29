@@ -10549,6 +10549,9 @@ with tab_faq:
         * **Domingos y feriados:** Inactivo.
 
         Entre las alertas operativas configuradas se encuentran:
+        * **Evaluaciones negativas (CSAT 1–2 estrellas):** Cuando está configurado un grupo de destino en Administración, el bot notifica las calificaciones de 1 o 2 estrellas registradas desde la fecha de activación. La alerta se procesa sin una espera adicional y contiene el ID y título de la conversación, cliente, tenant, agente responsable y calificación; si existe, también incluye el comentario (*feedback*) del cliente. Las evaluaciones de 1 estrella se identifican con 😡 y las de 2 estrellas con 😠. El mensaje solicita: “Favor reabrir el chat y dar seguimiento”.
+        * **Identificación del agente:** Si el agente tiene un número de WhatsApp registrado, se lo menciona en el grupo; si no, se muestra su nombre. Si no se puede identificar al responsable, se indica “Agente no identificado”.
+        * **Prevención de duplicados:** Una conversación no vuelve a notificarse al grupo después de que su alerta se envió correctamente. Si un envío falla, puede volver a intentarse en una ejecución posterior. Las conversaciones por correo electrónico y las identificadas como spam no generan esta alerta.
         * **Chat sin asignar:** Notifica al grupo de soporte cuando una conversación entrante supera el umbral configurado sin agente asignado; el umbral operativo documentado es de al menos 1 minuto.
         * **Antigüedad de chats abiertos:** Envía recordatorios grupales recurrentes para conversaciones abiertas asignadas a agentes humanos, con intervalos de 3 horas hábiles y mención del responsable cuando hay un número disponible.
 
