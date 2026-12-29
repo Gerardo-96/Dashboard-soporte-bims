@@ -10487,72 +10487,117 @@ with tab_tickets:
 
 with tab_faq:
     st.markdown("### Preguntas Frecuentes & Criterios Operativos")
-    st.caption("Guía oficial sobre reglas de negocio, horarios hábiles, medición de SLA y evaluación del CSAT.")
+    st.caption("Guía de referencia sobre reglas de negocio, horarios hábiles, medición de SLA, CSAT, automatizaciones y herramientas del dashboard.")
 
     with st.expander("1. ¿Cómo se evalúa el SLA Operativo en Pantalla (Dashboard en Vivo)?", expanded=True):
         st.markdown(r"""
-        * **Chats Evaluados:** Se incluyen exclusivamente conversaciones atendidas por **agentes humanos** (`por_agente == 'no excluido'`), excluyendo a *Mónica (Bot)*, *Soporte* o estados *Sin Asignar*.
-        * **Franja Horaria Válida:** Solo califican los chats ingresados dentro de la jornada laboral hábil (Lunes a Viernes de 08:00 a 17:30 hs y Sábados de 09:00 a 11:45 hs). Los chats en feriados o fuera de horario quedan marcados como `fuera de horario` / `excluido`.
-        * **Promedio 1ra Respuesta:** Media numérica en minutos desde la creación/derivación del chat hasta la primera intervención humana. Meta: $\le 2.0$ min.
-        * **Promedio de Gestión:** Media en minutos hábiles de resolución de chats cerrados. **Importante:** Se descartan automáticamente los chats con etiqueta *"Sin Respuesta"*. Meta: $\le 60.0$ min.
-        * **Porcentaje de Cumplimiento (% SLA):** Proporción de casos válidos que cumplieron la meta sobre el total evaluable. Objetivo operativo: $\ge 90\%$.
+        * **Chats evaluados:** Se consideran conversaciones atendidas por agentes humanos (\`por_agente == 'no excluido'\`), excluyendo a *Mónica (Bot)*, *Soporte* y los estados *Sin Asignar*.
+        * **Franja horaria válida:** Lunes a viernes de 08:00 a 17:30 hs y sábados de 09:00 a 11:45 hs. Los feriados y períodos fuera de horario se marcan como fuera de horario / excluido.
+        * **Primera respuesta:** Tiempo desde la creación/derivación del chat hasta la primera intervención humana. Meta: $\le 2.0$ minutos.
+        * **Gestión:** Tiempo hábil de resolución de chats cerrados. Los chats con etiqueta *Sin Respuesta* se excluyen de esta medición. Meta: $\le 60.0$ minutos.
+        * **Cumplimiento SLA:** Porcentaje de casos válidos que cumplen la meta correspondiente. Objetivo operativo: $\ge 90\%$.
         """)
 
     with st.expander("2. ¿Cómo se computa el tiempo hábil para el SLA de Gestión?", expanded=False):
         st.markdown(r"""
-        ### El SLA mide tiempo operativo real, no horas reloj
-
-        El tiempo de resolución **no cuenta el tiempo calendario transcurrido**, sino únicamente los minutos transcurridos dentro de los turnos hábiles definidos:
-
-        * **Lunes a Viernes:** 08:00 a 17:30 hs.
+        El SLA mide tiempo operativo, no horas corridas:
+        * **Lunes a viernes:** 08:00 a 17:30 hs.
         * **Sábados:** 09:00 a 11:45 hs.
-        * **Domingos y Feriados:** Inactivos (no acumulan minutos de SLA).
-        *(Nota: El turno extendido nocturno se encuentra actualmente pausado en las evaluaciones activas).*
+        * **Domingos y feriados:** No acumulan minutos de SLA.
+        * **Turno extendido nocturno:** Actualmente está pausado para las evaluaciones activas.
 
-        > **Ejemplo:** Si un ticket ingresa un viernes a las 17:00 hs y se resuelve el lunes siguiente a las 08:30 hs, el SLA **no contabiliza 63 horas calendario, sino exactamente 60 minutos hábiles** (30 min del viernes + 30 min del lunes).
+        **Ejemplo:** Si un chat ingresa un viernes a las 17:00 hs y se resuelve el lunes a las 08:30 hs, se contabilizan 60 minutos hábiles: 30 minutos del viernes y 30 minutos del lunes.
         """)
 
     with st.expander("3. ¿Por qué la etiqueta 'Sin Respuesta' se excluye solo en Gestión?", expanded=False):
         st.markdown(r"""
-        * **En Tiempo de Gestión (Excluido):** Cuando un cliente abandona la consulta y se cierra por inactividad tras una hora de espera, incluirlo distorsionaría injustamente los tiempos del equipo. Por ello, se marca como `excluido por filtro` en gestión.
-        * **En Primera Respuesta (Incluido):** El deber de atender con rapidez al cliente al momento de ingresar existe antes de saber si responderá luego. Si la primera atención tardó de más, el incumplimiento se contabiliza.
-        * **En Conteo de Volumen (Incluido):** El chat ingresó y demandó tiempo de seguimiento, por lo que forma parte del volumen atendido en la jornada.
+        * **Tiempo de gestión:** Se excluye cuando el cliente abandona la consulta y el chat se cierra por inactividad, para no distorsionar el tiempo de resolución del equipo.
+        * **Primera respuesta:** Se incluye, porque la obligación de atender comienza cuando ingresa el chat, independientemente de que el cliente continúe respondiendo.
+        * **Volumen:** También se incluye porque representa una conversación que ingresó y requirió atención o seguimiento.
         """)
 
-    with st.expander("4. ¿Cuál es el criterio para 'Cerrados Hoy' y 'Distribución de Carga'?", expanded=False):
+    with st.expander("4. ¿Qué significan 'Cerrados Hoy' y el filtro 'Solo hoy' en Distribución de Carga?", expanded=False):
         st.markdown(r"""
-        Para asegurar una medición justa de la jornada diaria:
-        * **Cerrados Hoy (en métricas de carga):** Solo contabiliza tickets cuya **fecha de cierre sea hoy Y cuya fecha de creación/asignación también sea de hoy**.
-        * Los chats de días anteriores que se resuelvan hoy no alteran la carga de asignaciones generadas en el día, garantizando que el gráfico apilado refleje el flujo exacto de la jornada actual.
+        * **Cerrados hoy:** En las métricas de carga diaria se consideran los chats cuya fecha de cierre y cuya fecha de creación/asignación corresponden al día actual.
+        * **Chats anteriores:** Un chat antiguo que se cierre hoy no se suma como una asignación generada durante la jornada.
+        * **Solo hoy (activado por defecto):** Limita los indicadores, el gráfico y la tabla a la actividad del día.
+        * **Solo hoy (desactivado):** Permite consultar la carga sin esa restricción diaria; por eso pueden aparecer conversaciones abiertas que ingresaron en días anteriores.
         """)
 
-    with st.expander("5. ¿Cómo se mide y evoluciona el CSAT (Satisfacción del Cliente)?", expanded=False):
+    with st.expander("5. ¿Cómo se mide y evoluciona el CSAT?", expanded=False):
         st.markdown(r"""
-        * **Origen de la Fecha:** Se toma la marca de tiempo exacta en que el cliente emitió la calificación (`fecha_calificacion`), no la fecha de apertura del chat.
-        * **Encuestas Positivas:** Puntuaciones de **4 y 5 estrellas** sobre el total de encuestas validadas recibidas:
-          $$\text{CSAT (\%)} = \left( \frac{\text{Encuestas Positivas}}{\text{Total Encuestas}} \right) \times 100$$
-        * **Evolución Semanal:** Agrupa el rendimiento en semanas de **Lunes a Domingo** identificadas con la semana del año (**S41, S42...**) tomando como histórico desde el trimestre anterior ($Q_{n-1}$).
+        * **Fecha de referencia:** Se utiliza la fecha y hora en que el cliente calificó (\`fecha_calificacion\`), no la fecha de creación del chat.
+        * **Positivas:** 4 y 5 estrellas.
+        * **Neutrales:** 3 estrellas.
+        * **Negativas:** 1 y 2 estrellas.
+        * **Fórmula:** CSAT = (encuestas positivas / total de encuestas validadas) × 100.
+        * **Evolución semanal:** Agrupa de lunes a domingo y etiqueta cada período con su semana del año. El histórico visualizado contempla desde el trimestre anterior.
         """)
 
-    with st.expander("6. ¿Cómo opera el Bot de Notificaciones y Alertas por WhatsApp?", expanded=False):
+    with st.expander("6. ¿Qué significa el seguimiento de una evaluación negativa?", expanded=False):
         st.markdown(r"""
-        El sistema cuenta con un bot automatizado integrado con Evolution API y Render para el monitoreo proactivo de la atención:
+        Las calificaciones de **1 o 2 estrellas** requieren seguimiento. Las de 3 estrellas son neutrales y las de 4 o 5 son positivas; estas últimas no requieren el flujo de seguimiento de negativas.
 
-        * **Horario Operativo del Bot:**
-          * **Lunes a Viernes:** de 08:15 a 18:00 hs.
-          * **Sábados:** de 09:15 a 12:00 hs.
-          * **Domingos y Feriados:** Inactivo.
-        
-        * **Tipos de Alertas:**
-          * **Alerta Grupal (Chat Sin Asignar):** Si un chat entrante no tiene agente asignado y supera el tiempo límite configurado ($\ge 1.0$ min), el bot envía una alerta con mención global (`@todos`) al grupo de soporte configurado.
-          * **Alerta Grupal Recurrente (Antigüedad de Chats):** Para chats abiertos asignados a agentes humanos, el bot notifica en el grupo de WhatsApp cada vez que se cumple un múltiplo de horas hábiles (cada 3 hs hábiles). En cada reiteración menciona directamente al agente responsable con su `@telefono`.
-        
-        * **Indicador de Estado (Cabecera):**
-          * **Bot Operativo (open):** Sesión de WhatsApp activa y lista para emitir alertas.
-          * **Bot Desconectado:** La sesión se cerró o se desvinculó. Dispone de un mecanismo de auto-recuperación y un botón de reinicio manual en la pestaña de Administración.
-        
-        * **Reporte Diario por Correo:**
-          * Se despacha automáticamente al correo configurado al finalizar la jornada (Lunes a Viernes a las 18:30 hs) vía Gmail API, incluyendo el resumen ejecutivo de volumen, cumplimiento de SLA, CSAT y el gráfico de distribución por agente.
+        El seguimiento se considera completo cuando se cumplen las etapas correspondientes:
+        1. Reabrir la conversación para retomar el contacto.
+        2. Registrar una respuesta humana posterior a la evaluación.
+        3. Documentar el resultado y el motivo, incluyendo el ticket relacionado cuando corresponda.
+        4. Realizar la revisión y el cierre por parte del supervisor.
+
+        El tablero diferencia pendientes de reapertura, respuesta, documentación y revisión, además de identificar los casos atrasados. El plazo se evalúa con el calendario hábil operativo; domingos y feriados no deben interpretarse como días hábiles.
+        """)
+
+    with st.expander("7. ¿Qué filtros están disponibles en el panel de Evaluaciones y Seguimiento?", expanded=False):
+        st.markdown(r"""
+        El panel permite consultar las evaluaciones pendientes o todas las evaluaciones, y segmentarlas por:
+        * **Tipo:** Todas, negativas (1–2), neutrales (3) o positivas (4–5).
+        * **Estado:** Pendiente, atrasado, completo y demás estados de seguimiento disponibles.
+        * **Período:** Hoy, ayer, esta semana, este mes, este año o un rango personalizado.
+        * **Responsable y origen:** Permiten acotar por agente y por origen de la evaluación (bot, humano o no identificado, según los datos disponibles).
+
+        La fecha utilizada para aplicar los períodos es la fecha de calificación. En las tablas, las evaluaciones se ordenan de menor a mayor puntuación para facilitar la revisión prioritaria de las calificaciones más bajas.
+        """)
+
+    with st.expander("8. ¿Cómo funciona el Bot de Notificaciones por WhatsApp?", expanded=False):
+        st.markdown(r"""
+        El bot utiliza Evolution API para enviar alertas de operación. Su horario configurado es:
+        * **Lunes a viernes:** 08:15 a 18:00 hs.
+        * **Sábados:** 09:15 a 12:00 hs.
+        * **Domingos y feriados:** Inactivo.
+
+        Entre las alertas operativas configuradas se encuentran:
+        * **Chat sin asignar:** Notifica al grupo de soporte cuando una conversación entrante supera el umbral configurado sin agente asignado; el umbral operativo documentado es de al menos 1 minuto.
+        * **Antigüedad de chats abiertos:** Envía recordatorios grupales recurrentes para conversaciones abiertas asignadas a agentes humanos, con intervalos de 3 horas hábiles y mención del responsable cuando hay un número disponible.
+
+        **Estado del servicio:** \`open\` indica que la sesión de WhatsApp figura conectada. No garantiza por sí solo que todos los componentes de Render, la red o los envíos estén funcionando; para investigar fallos se deben revisar también los registros de eventos y notificaciones.
+
+        **Reporte por correo:** El envío diario depende de que la tarea programada correspondiente esté habilitada y ejecutándose correctamente. Si no llega el correo, debe verificarse el estado de esa tarea y sus registros; no se debe asumir que el envío está activo únicamente porque el bot de WhatsApp aparezca conectado.
+        """)
+
+    with st.expander("9. ¿Cada cuánto se actualiza la información de Intercom?", expanded=False):
+        st.markdown(r"""
+        La información del dashboard depende del proceso de sincronización con Intercom. Este proceso actualiza los datos que luego consulta el dashboard; por eso puede existir una diferencia entre el estado que se ve directamente en Intercom y el que aparece durante unos minutos en el tablero.
+
+        Si una conversación o un cambio reciente todavía no aparece, primero conviene esperar la siguiente ejecución de sincronización y actualizar el dashboard. Si la demora persiste, corresponde revisar el historial de ejecuciones y los registros de sincronización antes de concluir que el dato se perdió.
+        """)
+
+    with st.expander("10. ¿Para qué sirve el Generador de Tickets y dónde queda el ticket?", expanded=False):
+        st.markdown(r"""
+        El Generador de Tickets ayuda a estructurar la información de un incidente en un formato claro, con descripción y evidencias cuando estén disponibles.
+
+        * **Generar:** prepara el contenido del ticket a partir de la información ingresada.
+        * **Copiar:** permite llevar el resultado al portapapeles para pegarlo en la plataforma oficial de tickets.
+        * **Registro oficial:** el ticket debe crearse o actualizarse manualmente en la plataforma correspondiente. Generarlo o copiarlo desde el dashboard no significa que haya sido enviado ni guardado en el sistema oficial.
+        """)
+
+    with st.expander("11. ¿Qué debo revisar si una alerta o un servicio no funciona?", expanded=False):
+        st.markdown(r"""
+        1. Verificar si el evento ocurrió dentro del horario operativo correspondiente.
+        2. Revisar el indicador de estado y distinguir la conexión de WhatsApp de la disponibilidad del servicio que ejecuta las tareas.
+        3. Consultar los registros de eventos y notificaciones para identificar si el envío fue exitoso, falló o se omitió.
+        4. Si el problema corresponde a datos de Intercom, revisar también la última ejecución de sincronización.
+
+        Un estado desconectado o un envío fallido debe investigarse desde sus registros. No conviene asumir que una alerta pendiente se enviará automáticamente más tarde.
         """)
 
 
