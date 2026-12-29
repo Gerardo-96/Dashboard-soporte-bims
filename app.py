@@ -6629,11 +6629,11 @@ with tab_operativo:
                 )
                 limpiar_modal = b2.form_submit_button(
                     "Limpiar datos",
-                    use_container_width=True,
-                    on_click=_cerrar_popover_filtros_csat
+                    use_container_width=True
                 )
             if limpiar_modal:
                 st.session_state["csat_filtros_aplicados"] = filtros_default.copy()
+                st.session_state["csat_filtros_popover"] = True
                 st.rerun()
             elif aplicar_modal:
                 st.session_state["csat_filtros_aplicados"] = {
