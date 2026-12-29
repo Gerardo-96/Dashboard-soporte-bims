@@ -6576,48 +6576,55 @@ with tab_operativo:
         )
         k6.metric("Neutrales", n_neu)
         k7.metric("Positivas", n_pos)
-        if "csat_mostrar_filtros" not in st.session_state:
-            st.session_state["csat_mostrar_filtros"] = False
-        if kf.button("⚙️ Filtros", use_container_width=True, key="btn_abrir_filtros_csat"):
-            st.session_state["csat_mostrar_filtros"] = not st.session_state["csat_mostrar_filtros"]
-        if st.session_state["csat_mostrar_filtros"]:
-            with st.container(border=True):
-                with st.form("form_filtros_csat"):
-                    c1, c2, c3 = st.columns(3)
-                    opciones_vista = ["Pendientes de seguimiento", "Todas las evaluaciones"]
-                    opciones_periodo = ["Hoy", "Ayer", "Esta semana", "Este mes", "Este año", "Personalizado"]
-                    opciones_tipo = ["Todas", "Negativas (1–2)", "Neutrales (3)", "Positivas (4–5)"]
-                    estados_modal = ["Todos", "Pendiente de reapertura", "Pendiente de respuesta", "Pendiente de documentación", "Pendiente de revisión", "Atrasado", "Completo", "Cerrado administrativamente", "No requiere seguimiento"]
-                    vista_sel = c1.selectbox("Vista", opciones_vista, index=opciones_vista.index(filtros_csat.get("vista", opciones_vista[0])), key="csat_modal_vista")
-                    periodo_sel = c2.selectbox("Período", opciones_periodo, index=opciones_periodo.index(filtros_csat.get("periodo", "Hoy")) if filtros_csat.get("periodo", "Hoy") in opciones_periodo else 0, key="csat_modal_periodo")
-                    tipo_sel = c3.selectbox("Tipo de evaluación", opciones_tipo, index=opciones_tipo.index(filtros_csat.get("tipo", "Todas")), key="csat_modal_tipo")
-                    agente_sel = c1.selectbox("Agente responsable", ["Todos"] + agentes_opciones_modal, index=(["Todos"] + agentes_opciones_modal).index(filtros_csat.get("agente", "Todos")) if filtros_csat.get("agente", "Todos") in (["Todos"] + agentes_opciones_modal) else 0, key="csat_modal_agente")
-                    origen_sel = c2.selectbox("Origen", ["Todos"] + origenes_modal, index=(["Todos"] + origenes_modal).index(filtros_csat.get("origen", "Todos")) if filtros_csat.get("origen", "Todos") in (["Todos"] + origenes_modal) else 0, key="csat_modal_origen")
-                    estado_sel = c3.selectbox("Estado", estados_modal, index=estados_modal.index(filtros_csat.get("estado", "Todos")) if filtros_csat.get("estado", "Todos") in estados_modal else 0, key="csat_modal_estado")
-                    rango_guardado = filtros_csat.get("rango", (hoy_csat, hoy_csat))
-                    if not isinstance(rango_guardado, (tuple, list)) or len(rango_guardado) == 0:
-                        rango_guardado = (hoy_csat, hoy_csat)
-                    elif len(rango_guardado) == 1:
-                        rango_guardado = (rango_guardado[0], rango_guardado[0])
-                    if periodo_sel == "Personalizado":
-                        rango_seleccionado = st.date_input("Desde / hasta", value=(rango_guardado[0], rango_guardado[1]), max_value=hoy_csat, key="csat_modal_rango_personalizado", format="DD/MM/YYYY", help="Selecciona la fecha inicial y final de las evaluaciones.")
-                        if isinstance(rango_seleccionado, (tuple, list)) and len(rango_seleccionado) >= 1:
-                            rango_sel = (rango_seleccionado[0], rango_seleccionado[1] if len(rango_seleccionado) > 1 else rango_seleccionado[0])
-                        else:
-                            rango_sel = rango_guardado
+        with kf.popover("⚙️ Filtros", use_container_width=True):
+            with st.form("form_filtros_csat"):
+                c1, c2, c3 = st.columns(3)
+                opciones_vista = ["Pendientes de seguimiento", "Todas las evaluaciones"]
+                opciones_periodo = ["Hoy", "Ayer", "Esta semana", "Este mes", "Este año", "Personalizado"]
+                opciones_tipo = ["Todas", "Negativas (1–2)", "Neutrales (3)", "Positivas (4–5)"]
+                estados_modal = ["Todos", "Pendiente de reapertura", "Pendiente de respuesta", "Pendiente de documentación", "Pendiente de revisión", "Atrasado", "Completo", "Cerrado administrativamente", "No requiere seguimiento"]
+                vista_sel = c1.selectbox("Vista", opciones_vista, index=opciones_vista.index(filtros_csat.get("vista", opciones_vista[0])), key="csat_modal_vista")
+                periodo_sel = c2.selectbox("Período", opciones_periodo, index=opciones_periodo.index(filtros_csat.get("periodo", "Hoy")) if filtros_csat.get("periodo", "Hoy") in opciones_periodo else 0, key="csat_modal_periodo")
+                tipo_sel = c3.selectbox("Tipo de evaluación", opciones_tipo, index=opciones_tipo.index(filtros_csat.get("tipo", "Todas")), key="csat_modal_tipo")
+                agente_sel = c1.selectbox("Agente responsable", ["Todos"] + agentes_opciones_modal, index=(["Todos"] + agentes_opciones_modal).index(filtros_csat.get("agente", "Todos")) if filtros_csat.get("agente", "Todos") in (["Todos"] + agentes_opciones_modal) else 0, key="csat_modal_agente")
+                origen_sel = c2.selectbox("Origen", ["Todos"] + origenes_modal, index=(["Todos"] + origenes_modal).index(filtros_csat.get("origen", "Todos")) if filtros_csat.get("origen", "Todos") in (["Todos"] + origenes_modal) else 0, key="csat_modal_origen")
+                estado_sel = c3.selectbox("Estado", estados_modal, index=estados_modal.index(filtros_csat.get("estado", "Todos")) if filtros_csat.get("estado", "Todos") in estados_modal else 0, key="csat_modal_estado")
+                rango_guardado = filtros_csat.get("rango", (hoy_csat, hoy_csat))
+                if not isinstance(rango_guardado, (tuple, list)) or len(rango_guardado) == 0:
+                    rango_guardado = (hoy_csat, hoy_csat)
+                elif len(rango_guardado) == 1:
+                    rango_guardado = (rango_guardado[0], rango_guardado[0])
+                if periodo_sel == "Personalizado":
+                    rango_seleccionado = st.date_input(
+                        "Desde / hasta",
+                        value=(rango_guardado[0], rango_guardado[1]),
+                        max_value=hoy_csat,
+                        key="csat_modal_rango_personalizado",
+                        format="DD/MM/YYYY",
+                        help="Selecciona la fecha inicial y final de las evaluaciones."
+                    )
+                    if isinstance(rango_seleccionado, (tuple, list)) and len(rango_seleccionado) >= 1:
+                        rango_sel = (
+                            rango_seleccionado[0],
+                            rango_seleccionado[1] if len(rango_seleccionado) > 1 else rango_seleccionado[0]
+                        )
                     else:
                         rango_sel = rango_guardado
-                    b1, b2 = st.columns(2)
-                    aplicar_modal = b1.form_submit_button("Aplicar filtros", use_container_width=True, type="primary")
-                    limpiar_modal = b2.form_submit_button("Limpiar datos", use_container_width=True)
-                if limpiar_modal:
-                    st.session_state["csat_filtros_aplicados"] = filtros_default.copy()
-                    st.session_state["csat_mostrar_filtros"] = False
-                    st.rerun()
-                elif aplicar_modal:
-                    st.session_state["csat_filtros_aplicados"] = {"vista": vista_sel, "periodo": periodo_sel, "tipo": tipo_sel, "agente": agente_sel, "origen": origen_sel, "estado": estado_sel, "rango": rango_sel}
-                    st.session_state["csat_mostrar_filtros"] = False
-                    st.rerun()
+                else:
+                    rango_sel = rango_guardado
+                b1, b2 = st.columns(2)
+                aplicar_modal = b1.form_submit_button("Aplicar filtros", use_container_width=True, type="primary")
+                limpiar_modal = b2.form_submit_button("Limpiar datos", use_container_width=True)
+            if limpiar_modal:
+                st.session_state["csat_filtros_aplicados"] = filtros_default.copy()
+                st.rerun()
+            elif aplicar_modal:
+                st.session_state["csat_filtros_aplicados"] = {
+                    "vista": vista_sel, "periodo": periodo_sel, "tipo": tipo_sel,
+                    "agente": agente_sel, "origen": origen_sel, "estado": estado_sel,
+                    "rango": rango_sel
+                }
+                st.rerun()
         opciones_resultado = ["", "Se identificó el motivo y se resolvió", "Se identificó el motivo; requiere asistencia adicional", "El cliente no respondió", "El cliente no necesitaba más ayuda", "No fue posible contactar al cliente", "Otro motivo"]
         if not df_editor.empty:
             df_editor["Fecha evaluación"] = df_editor["Fecha evaluación"].fillna("").astype(str)
