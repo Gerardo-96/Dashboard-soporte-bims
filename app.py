@@ -4575,22 +4575,8 @@ def obtener_df_csat_valido(df_in):
     df_c["rating_num"] = pd.to_numeric(df_c["rating"], errors="coerce")
     df_c = df_c.dropna(subset=["rating_num"])
 
-    if "por_agente" in df_c.columns:
-        # Soporte Bims es una asignación técnica: sus calificaciones sí
-        # representan la experiencia del cliente y deben contar en CSAT.
-        agente_norm = (
-            df_c["agente_asignado"].fillna("").astype(str).str.strip().str.lower()
-            if "agente_asignado" in df_c.columns
-            else pd.Series("", index=df_c.index)
-        )
-        es_soporte_bims = agente_norm.eq("soporte bims")
-        tipo_eval = (
-            df_c["tipo_evaluacion"].fillna("").astype(str).str.strip().str.lower()
-            if "tipo_evaluacion" in df_c.columns
-            else pd.Series("", index=df_c.index)
-        )
-        es_evaluacion_bot = tipo_eval.eq("bot")
-        df_c = df_c[(df_c["por_agente"] == "no excluido") | es_soporte_bims | es_evaluacion_bot]
+    # CSAT refleja todas las calificaciones recibidas en Intercom,
+    # independientemente del agente, bot, asignación o clasificación operativa.
 
     return df_c.drop_duplicates(subset=["id"])
 
@@ -8616,14 +8602,12 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
 
     if "fecha_calificacion_dt" in df_target.columns:
         df_target_csat = df_wbr_base[
-            (df_wbr_base["por_agente"].fillna("").astype(str).str.lower() != "excluido") &
             (df_wbr_base["rating"].notna()) &
             (df_wbr_base["fecha_calificacion_dt"].dt.isocalendar().year == target_year) &
             (df_wbr_base["fecha_calificacion_dt"].dt.isocalendar().week == target_week)
         ].copy()
     else:
         df_target_csat = df_target[
-            (df_target["por_agente"].fillna("").astype(str).str.lower() != "excluido") &
             (df_target["rating"].notna())
         ].copy()
 
@@ -9090,14 +9074,12 @@ def _renderizar_informe_wbr_contenido(df_base_in, df_correos_in=None):
     for _, s_row in df_5_semanas_info.iterrows():
         if "fecha_calificacion_dt" in df_wbr_base.columns:
             sub_csat = df_wbr_base[
-                (df_wbr_base["por_agente"].fillna("").astype(str).str.lower() != "excluido") &
                 (df_wbr_base["rating"].notna()) &
                 (df_wbr_base["fecha_calificacion_dt"].dt.isocalendar().year == s_row["iso_year"]) &
                 (df_wbr_base["fecha_calificacion_dt"].dt.isocalendar().week == s_row["iso_week"])
             ].copy()
         else:
             sub_csat = df_wbr_base[
-                (df_wbr_base["por_agente"].fillna("").astype(str).str.lower() != "excluido") &
                 (df_wbr_base["rating"].notna()) &
                 (df_wbr_base["iso_year"] == s_row["iso_year"]) &
                 (df_wbr_base["iso_week"] == s_row["iso_week"])
@@ -10526,6 +10508,7 @@ with tab_faq:
 
     with st.expander("5. ¿Cómo se mide y evoluciona el CSAT?", expanded=False):
         st.markdown(r"""
+        * **Universo de evaluaciones:** Se incluyen todas las calificaciones recibidas en Intercom, sin excluir por agente, bot, Mónica, Soporte BIMS, asignación ni clasificación operativa.
         * **Fecha de referencia:** Se utiliza la fecha y hora en que el cliente calificó (\`fecha_calificacion\`), no la fecha de creación del chat.
         * **Positivas:** 4 y 5 estrellas.
         * **Neutrales:** 3 estrellas.
