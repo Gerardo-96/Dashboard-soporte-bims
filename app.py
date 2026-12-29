@@ -1524,13 +1524,13 @@ def obtener_cliente_supabase_tickets():
     return create_client(url, clave_servicio)
 
 
-def generar_ticket_con_gemini(descripcion):
-    """Convierte un reporte libre en un ticket estructurado sin inventar información."""
+def generar_ticket_con_gemini(descripcion, area_producto=False):
+    """Genera un ticket técnico de programación o una Solicitud de Producto BGDS."""
     api_key = _leer_secreto_config("GEMINI_API_KEY")
     if not api_key:
         raise RuntimeError("Falta configurar GEMINI_API_KEY en los secretos de Streamlit.")
 
-    prompt = """
+    prompt_programacion = """
 Actuá como analista técnico senior de soporte, QA y producto SaaS BIMS.
 Tu objetivo es convertir el reporte original en un ticket de trabajo completo,
 técnicamente útil y accionable para desarrollo/QA. Priorizá la fidelidad y la
@@ -1637,6 +1637,127 @@ con estas claves exactas:
 
 REPORTE ORIGINAL:
 """ + descripcion
+
+    if area_producto:
+        prompt = """
+Actuá como analista de producto especializado en transformar requerimientos de clientes
+en Solicitudes de Producto para el proyecto BGDS (BIMS - Gestión de solicitudes) de Jira.
+Generá un ticket listo para que Soporte o Implementaciones lo revise y lo cargue en Jira.
+
+REGLAS OBLIGATORIAS:
+- Usá únicamente la información del reporte original. No inventes clientes, módulos,
+  procesos, impactos, métricas, recurrencias, responsables, autorizaciones ni vínculos.
+- Conservá nombres, identificadores, URLs, claves Jira y detalles aportados.
+- No confundas el síntoma o problema actual con la necesidad/solución esperada.
+- Redactá el flujo actual paso a paso solo con acciones y resultados informados.
+- Los campos obligatorios que no estén respaldados por el reporte deben quedar como
+  "PENDIENTE DE COMPLETAR POR EL INFORMADOR"; no los completes por inferencia.
+- No inventes una alineación estratégica. Seleccioná una opción solo si el contexto
+  permite justificarla claramente; en caso contrario dejala pendiente.
+- El módulo y el cliente deben conservar la denominación proporcionada. Recordá que
+  el informador debe buscar el cliente en el desplegable de Jira antes de crear uno nuevo.
+- Expedite debe ser "Sí" únicamente si el reporte lo solicita expresamente o describe
+  una situación que encaja claramente en los criterios excepcionales. Si no, "No".
+  No supongas que un caso es Expedite por tener prioridad alta.
+- Si Expedite es "Sí", el Costo de Oportunidad es obligatorio. Si no se informa qué
+  trabajo se posterga, qué ETA se arriesga o qué capacidad adicional se requiere,
+  dejalo pendiente y advertí que no debe enviarse como Expedite hasta completarlo.
+- Persona asignada debe ser "Automático (asignación por triage de Producto)".
+- Estado inicial debe ser "INTAKE".
+- Departamento del solicitante debe ser Implementaciones o Soporte solo cuando el
+  reporte lo permita identificar; de lo contrario, dejar pendiente.
+- Informador debe ser el nombre del analista si está informado; no inventarlo.
+- Actividades vinculadas y adjuntos: incluir claves/URLs y evidencias aportadas.
+  Si no se aportan, indicar "No informado" sin inventarlos.
+- No agregues prioridades, estimaciones, fechas objetivo ni compromisos que no estén
+  contemplados en el formulario de Solicitud de Producto.
+
+CATÁLOGO DE ALINEACIÓN ESTRATÉGICA (elegir exactamente una cuando corresponda):
+1. Retención de clientes (Churn Prevention): evitar la salida de clientes actuales
+   solucionando bloqueos críticos, fallas recurrentes o faltantes clave.
+2. Mejora de la experiencia del cliente (UX / Satisfacción): hacer el producto más
+   ágil, intuitivo y eficiente, reduciendo fricción o carga operativa.
+3. Estandarización y Cobertura ERP Grupo Vázquez: alinear BIMS a requerimientos,
+   normativas o eficiencias de otras empresas o áreas del grupo.
+4. Eficiencia en Soporte / Implementación (Reducción de Costo Operativo): automatizar
+   o simplificar procesos, reducir tickets, tareas manuales o tiempos de despliegue.
+5. Cumplimiento normativo / Legal: adecuaciones obligatorias fiscales, legales o
+   regulatorias, como facturación electrónica o requisitos de SET.
+6. Nuevas Oportunidades de Negocio (Monetización / Upselling): funcionalidades para
+   abrir mercados, vender módulos adicionales o captar nuevos clientes.
+
+FORMATO OBLIGATORIO DEL TICKET:
+# [Resumen breve y claro de la solicitud]
+
+## Datos de creación en Jira
+- Proyecto / Espacio: BGDS — BIMS - Gestión de solicitudes
+- Tipo de actividad: Solicitud de Producto
+- Estado inicial: INTAKE
+- Persona asignada: Automático (equipo de Producto / triage)
+
+## 1. Identificación
+- Resumen:
+- Alineación estratégica:
+- Módulo:
+- Departamento del solicitante: Soporte / Implementaciones
+- Cliente:
+
+## 2. Justificación y análisis de impacto
+### Flujo actual
+Describir el proceso actual paso a paso, con el detalle aportado.
+
+### Resultado o necesidad esperada
+Describir qué comportamiento o solución necesita el cliente.
+
+- Nivel de impacto:
+- Recurrencia:
+- Riesgo o pérdida si no se implementa:
+- Oportunidad o beneficio esperado:
+- Workaround / alternativa actual:
+
+## 3. Tratamiento Expedite
+- ¿Requiere tratamiento Expedite?: Sí / No
+- Costo de oportunidad: indicar trabajo planificado que se posterga, ETA en riesgo,
+  Work Item que sale del sprint o capacidad adicional requerida. Obligatorio si Expedite = Sí.
+
+## 4. Informador y trazabilidad
+- Informador:
+- Actividades vinculadas: clave o URL del ticket original PURI, PDSSMN o GDLEIB, si aplica.
+- Adjuntos / evidencias: capturas, archivos, logs o documentos respaldatorios.
+
+## 5. Información para completar antes de cargar en Jira
+Enumerar únicamente los campos obligatorios que quedaron pendientes, con una indicación
+concreta de qué dato debe aportar el informador. Si no hay pendientes, indicar
+"Todos los campos obligatorios están informados".
+
+IMPORTANTE SOBRE EL FLUJO:
+- El formulario oficial exige Alineación estratégica, Flujo actual, Recurrencia,
+  Riesgo o pérdida, Oportunidad o beneficio y Workaround / alternativa actual.
+- También exige Expedite Sí/No e Informador; Costo de Oportunidad es obligatorio
+  cuando Expedite = Sí.
+- Cliente debe buscarse primero en la lista desplegable existente de Jira para evitar
+  duplicados.
+- Actividades vinculadas y adjuntos se agregan cuando correspondan.
+- No afirmes que el ticket fue creado en Jira: el generador solo prepara el contenido
+  para copiarlo y cargarlo manualmente.
+
+ESTILO:
+- Español profesional, claro, orientado a Producto y sin redundancias.
+- Mantener todos los campos y encabezados del formulario.
+- No agregar una sección genérica de hipótesis técnicas de programación ni criterios
+  de aceptación de desarrollo salvo que el reporte los aporte expresamente.
+- Devolvé exclusivamente JSON válido, sin Markdown ni bloques de código, con estas
+  claves exactas: titulo, tipo_incidencia, prioridad, justificacion_prioridad, ticket.
+- titulo: resumen breve; tipo_incidencia: "Solicitud de Producto"; prioridad:
+  "Media" como valor técnico interno para compatibilidad del historial, no mostrarla
+  como prioridad de Producto en el cuerpo del ticket; justificacion_prioridad:
+  "No aplica: solicitud de producto sujeta a triage".
+- El valor de ticket debe contener el formato Markdown completo descrito arriba.
+
+REPORTE ORIGINAL:
+""" + descripcion
+    else:
+        prompt = prompt_programacion
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{TICKETS_MODELO_GEMINI}:generateContent"
     payload = {
@@ -1975,6 +2096,17 @@ def renderizar_generador_tickets():
     st.caption(
         "Describí el caso aportando la mayor cantidad de detalle posible y generá un ticket técnico estructurado."
     )
+    area_producto = st.toggle(
+        "Generar solicitud para el área de Producto",
+        value=False,
+        key="ticket_area_producto",
+        help="Apagado: ticket técnico para Programación. Encendido: Solicitud de Producto con el formato del proyecto BGDS."
+    )
+    st.caption(
+        "Modo activo: **Producto — BGDS / Solicitud de Producto**."
+        if area_producto else
+        "Modo activo: **Programación — ticket técnico**."
+    )
     col_descripcion_label, col_limpiar = st.columns([5, 1.5], vertical_alignment="center")
     with col_descripcion_label:
         st.markdown("**Descripción del incidente o solicitud**")
@@ -2004,7 +2136,10 @@ def renderizar_generador_tickets():
         else:
             try:
                 with st.spinner("Analizando el reporte y estructurando el ticket..."):
-                    resultado, uso = generar_ticket_con_gemini(descripcion.strip())
+                    resultado, uso = generar_ticket_con_gemini(
+                        descripcion.strip(),
+                        area_producto=bool(st.session_state.get("ticket_area_producto", False))
+                    )
                 st.session_state["ticket_result_titulo"] = resultado["titulo"]
                 st.session_state["ticket_result_tipo"] = resultado["tipo_incidencia"]
                 st.session_state["ticket_result_prioridad"] = resultado["prioridad"]
