@@ -6670,9 +6670,9 @@ with tab_operativo:
                 "Ticket relacionado": "",
                 "Estado": "No requiere seguimiento",
             })
-        columnas_base = ["Chat Intercom", "Fecha evaluación", "Responsable", "Evaluación", "Feedback", "Tenant", "Empresa", "Título", "Canal", "Estado"]
+        columnas_base = ["Chat Intercom", "Fecha evaluación", "Responsable", "Evaluación", "Feedback", "Tenant", "Empresa", "Título", "Canal", "Nivel", "Estado"]
         if not df_hist_neg.empty:
-            columnas_base += ["Nivel", "Ticket relacionado", "Motivo"]
+            columnas_base += ["Ticket relacionado", "Motivo"]
         df_todas = pd.concat([
             df_hist_neg.reindex(columns=columnas_base) if not df_hist_neg.empty else pd.DataFrame(columns=columnas_base),
             pd.DataFrame(filas_otros).reindex(columns=columnas_base)
