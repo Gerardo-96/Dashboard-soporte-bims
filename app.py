@@ -6546,7 +6546,7 @@ with tab_operativo:
                 "Título": row.get("ai_title") or "No generado",
                 "Canal": row.get("canal") or "Sin datos",
                 "Nivel": row.get("nivel") or "",
-                "Motivo": row.get("motivo_normalizado") or "Sin categorizar",
+                "Motivo normalizado": row.get("motivo_normalizado") or "Sin categorizar",
                 "Ticket relacionado": row.get("ticket_relacionado") or "",
                 "Fecha límite": fecha_limite_txt,
                 "Reapertura detectada": reapertura_fmt,
@@ -6623,6 +6623,7 @@ with tab_operativo:
         df_hist_neg = df_editor.copy()
         if not df_hist_neg.empty:
             df_hist_neg["Estado"] = df_hist_neg["Estado"].astype(str)
+            df_hist_neg["Motivo"] = df_hist_neg["Motivo normalizado"]
         df_hist_otros = df_eval[~df_eval["rating_num"].isin([1, 2])].copy()
         filas_otros = []
         for _, row in df_hist_otros.iterrows():
@@ -6688,7 +6689,11 @@ with tab_operativo:
             "Chat Intercom": st.column_config.LinkColumn("Chat Intercom", display_text=r".*/(\d+)"),
             "Fecha evaluación": st.column_config.TextColumn(disabled=True),
             "Responsable": st.column_config.TextColumn(disabled=True),
-            "Origen": st.column_config.TextColumn(disabled=True),
+            "Tenant": st.column_config.TextColumn(disabled=True),
+            "Empresa": st.column_config.TextColumn(disabled=True),
+            "Título": st.column_config.TextColumn(disabled=True),
+            "Canal": st.column_config.TextColumn(disabled=True),
+            "Nivel": st.column_config.TextColumn(disabled=True),
             "Evaluación": st.column_config.TextColumn(disabled=True),
             "rating_num": None,
             "Feedback": st.column_config.TextColumn(disabled=True, width="large"),
